@@ -7,7 +7,7 @@
   <meta http-equiv="cache-control" content="no-store, must-revalidate">
   <meta http-equiv="pragma" content="no-cache">
   <meta http-equiv="expires" content="0">
-  <meta name="dooods-build" content="0.1.37">
+  <meta name="dooods-build" content="0.1.38">
   <title>Лица — диагностика и галерея</title>
   <style>
     :root {
@@ -319,7 +319,7 @@
     function getIngressContext() {
       const pathParts = window.location.pathname.split("/").filter(Boolean);
       const appIndex = pathParts.findIndex(
-        (part, index) => part === "app" && pathParts[index + 1] === "local_dooods2",
+        (part, index) => part === "app" && /^(?:local|[a-z0-9]+)_dooods2$/.test(pathParts[index + 1] || ""),
       );
       if (appIndex >= 0) {
         const appRootPath = `/${pathParts.slice(0, appIndex + 2).join("/")}/`;
@@ -356,9 +356,24 @@
       return url.toString();
     }
 
+    let csrfPromise = null;
+    async function getCsrfToken() {
+      if (!csrfPromise) {
+        csrfPromise = fetch(apiUrl("faces/csrf"), {cache: "no-store", credentials: "same-origin"})
+          .then(async response => {
+            if (!response.ok) throw new Error("Не удалось подтвердить защищённый доступ Ingress");
+            const data = await response.json();
+            if (typeof data.token !== "string") throw new Error("Некорректный ответ защиты Ingress");
+            return data.token;
+          }).catch(error => { csrfPromise = null; throw error; });
+      }
+      return csrfPromise;
+    }
     async function apiRequest(path, options = {}) {
       const headers = new Headers(options.headers || {});
       headers.set("Accept", "application/json");
+      const method = String(options.method || "GET").toUpperCase();
+      if (!["GET", "HEAD", "OPTIONS"].includes(method)) headers.set("X-DOODS-CSRF", await getCsrfToken());
       const request = { ...options, headers, cache: "no-store", credentials: "same-origin" };
       if (Object.prototype.hasOwnProperty.call(options, "json")) {
         headers.set("Content-Type", "application/json");
@@ -372,6 +387,7 @@
         try { payload = JSON.parse(raw); } catch (_) { payload = raw; }
       }
       if (!response.ok) {
+        if (response.status === 403) csrfPromise = null;
         const detail = payload && typeof payload === "object" ? payload.detail : payload;
         throw new Error(detail || `HTTP ${response.status}`);
       }

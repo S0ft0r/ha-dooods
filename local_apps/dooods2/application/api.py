@@ -2,9 +2,14 @@ import uvicorn
 import odrpc
 import json
 import base64
+import copy
+from collections import deque
+from functools import wraps
 import logging
 import asyncio
 import math
+import os
+import secrets
 import threading
 from urllib.parse import urlsplit
 from fastapi import (
@@ -22,11 +27,20 @@ from streamer import Streamer
 from motion_gate import MotionGate
 from motion_stream import MotionStreamWorker
 from capabilities import capabilities_payload
-from auth import api_key_matches, is_authenticated_ingress_request
+from cooperative_json import loads as cooperative_json_loads, dumps as cooperative_json_dumps
+from auth import (
+    api_key_matches,
+    check_supervisor_version,
+    csrf_token,
+    csrf_token_matches,
+    ingress_user_id,
+    is_authenticated_ingress_request,
+)
 from profiles import ProfileStoreError, ProfileValidationError
 from preview import PreviewStore, PreviewTooLargeError, PreviewValidationError
 from profile_sources import ProfileSourceStore, ProfileSourceStoreError, ProfileSourceValidationError
 from face_gallery import (
+    FaceGalleryCleanupError,
     FaceGalleryNotFoundError,
     FaceGalleryStoreError,
     FaceGalleryValidationError,
@@ -38,11 +52,79 @@ from face_debug_store import (
     FaceDebugStoreError,
     FaceDebugValidationError,
 )
-from concurrent.futures import ThreadPoolExecutor
 from prometheus_fastapi_instrumentator import Instrumentator
 
 import tracemalloc
 from pathlib import Path
+
+_STREAM_FIRST_FRAME_TIMEOUT = 10.0
+
+
+class _MotionEventRelay:
+    """Bound both cross-thread pending events and loop-side queue to four."""
+
+    def __init__(self, loop, queue, stop_event, max_pending=4):
+        self._loop = loop
+        self._queue = queue
+        self._stop = stop_event
+        self._pending = deque(maxlen=max_pending)
+        self._lock = threading.Lock()
+        self._scheduled = False
+        self._closed = False
+
+    def publish(self, event):
+        with self._lock:
+            if self._closed:
+                return
+            # As with the loop-side queue, keep the newest events under load.
+            self._pending.append(event)
+            if self._scheduled:
+                return
+            self._scheduled = True
+            try:
+                self._loop.call_soon_threadsafe(self._deliver)
+            except RuntimeError:
+                self._scheduled = False
+                self._pending.clear()
+                self._closed = True
+                self._stop.set()
+
+    def _deliver(self):
+        with self._lock:
+            if self._closed:
+                self._pending.clear()
+                self._scheduled = False
+                return
+            pending = list(self._pending)
+            self._pending.clear()
+            self._scheduled = False
+        for event in pending:
+            if self._queue.full():
+                try:
+                    self._queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    pass
+            try:
+                self._queue.put_nowait(event)
+            except asyncio.QueueFull:
+                pass
+
+    def close(self):
+        with self._lock:
+            self._closed = True
+            self._pending.clear()
+
+
+class _AccessQueryRedaction(logging.Filter):
+    """Keep request paths but do not log potentially sensitive query strings."""
+
+    def filter(self, record):
+        args = record.args
+        if isinstance(args, tuple) and len(args) == 5 and isinstance(args[2], str):
+            path = args[2].split("?", 1)[0]
+            record.args = (args[0], args[1], path, args[3], args[4])
+        return True
+
 
 def _map_rematch_faces(raw_results, capture):
     """Map redetected boxes only when their overlap is unambiguous."""
@@ -160,6 +242,164 @@ class API():
             )
         self._preview_cleanup_task = None
         self._face_model_task = None
+        self._csrf_secret = secrets.token_bytes(32)
+        self._ingress_checks = asyncio.Semaphore(4)
+        self._http_detection_slots = asyncio.Semaphore(2)
+        self._detect_websocket_connections = asyncio.Semaphore(16)
+        self._stream_websocket_connections = asyncio.Semaphore(8)
+        self._motion_websocket_connections = asyncio.Semaphore(32)
+        self._motion_worker_slots = threading.BoundedSemaphore(32)
+        self._rematch_slot = asyncio.Semaphore(1)
+        self._face_camera_settings_slot = asyncio.Semaphore(1)
+        self._profile_operation_slot = asyncio.Semaphore(1)
+        self._face_backup_operation_slot = asyncio.Semaphore(1)
+        self._face_gallery_operation_slot = asyncio.Semaphore(1)
+        self._face_debug_operation_slot = asyncio.Semaphore(1)
+        self._face_inference_operation_slot = asyncio.Semaphore(1)
+        self._memory_snapshot_slot = asyncio.Semaphore(1)
+        self._rematch_task = None
+
+        async def run_http_detection(detect_request):
+            # Admission is bounded. Once started, cancellation does not release
+            # the slot until the underlying synchronous work actually finishes.
+            try:
+                async with asyncio.timeout(5.0):
+                    await self._http_detection_slots.acquire()
+            except TimeoutError as err:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Detector busy; retry later.",
+                ) from err
+            try:
+                task = asyncio.create_task(asyncio.to_thread(self.doods.detect, detect_request))
+            except BaseException:
+                self._http_detection_slots.release()
+                raise
+            def detection_finished(completed):
+                self._http_detection_slots.release()
+                # A disconnected client no longer awaits the task. Retrieve its
+                # exception without logging potentially sensitive request data.
+                if not completed.cancelled():
+                    completed.exception()
+
+            task.add_done_callback(detection_finished)
+            return await asyncio.shield(task)
+
+        async def run_storage_operation(slot, label, function, *args, **kwargs):
+            # Lock waiters remain outside the shared thread pool. A cancelled
+            # request keeps its slot until its actual disk work has returned.
+            try:
+                async with asyncio.timeout(5.0):
+                    await slot.acquire()
+            except TimeoutError:
+                raise HTTPException(status_code=503, detail=f"{label} busy; retry later.") from None
+            try:
+                task = asyncio.create_task(asyncio.to_thread(function, *args, **kwargs))
+            except BaseException:
+                slot.release()
+                raise
+
+            def finished(completed):
+                slot.release()
+                if not completed.cancelled():
+                    completed.exception()
+
+            task.add_done_callback(finished)
+            return await asyncio.shield(task)
+
+        async def run_gallery_operation(function, *args, **kwargs):
+            return await run_storage_operation(
+                self._face_gallery_operation_slot, "Face gallery", function, *args, **kwargs
+            )
+
+        async def run_debug_operation(function, *args, **kwargs):
+            return await run_storage_operation(
+                self._face_debug_operation_slot, "Face diagnostics", function, *args, **kwargs
+            )
+
+        async def run_face_inference(function, *args, **kwargs):
+            return await run_storage_operation(
+                self._face_inference_operation_slot, "Face inference", function, *args, **kwargs
+            )
+
+        def serialize_profile_operation(handler):
+            # Keep the complete multi-store operation ordered even if the
+            # requesting client disconnects while a disk worker is running.
+            @wraps(handler)
+            async def wrapped(*args, **kwargs):
+                try:
+                    async with asyncio.timeout(5.0):
+                        await self._profile_operation_slot.acquire()
+                except TimeoutError:
+                    raise HTTPException(status_code=503, detail="Profile storage busy; retry later.") from None
+                try:
+                    task = asyncio.create_task(handler(*args, **kwargs))
+                except BaseException:
+                    self._profile_operation_slot.release()
+                    raise
+
+                def finished(completed):
+                    self._profile_operation_slot.release()
+                    if not completed.cancelled():
+                        completed.exception()
+
+                task.add_done_callback(finished)
+                return await asyncio.shield(task)
+
+            return wrapped
+
+        def serialize_face_backup_operation(handler):
+            """Bound backup parsing, serialization and restore I/O per process."""
+            @wraps(handler)
+            async def wrapped(*args, **kwargs):
+                try:
+                    async with asyncio.timeout(5.0):
+                        await self._face_backup_operation_slot.acquire()
+                except TimeoutError:
+                    raise HTTPException(status_code=503, detail="Face backup is busy; retry later.") from None
+                try:
+                    task = asyncio.create_task(handler(*args, **kwargs))
+                except BaseException:
+                    self._face_backup_operation_slot.release()
+                    raise
+
+                def finished(completed):
+                    self._face_backup_operation_slot.release()
+                    if not completed.cancelled():
+                        completed.exception()
+
+                task.add_done_callback(finished)
+                return await asyncio.shield(task)
+
+            return wrapped
+
+        async def supervisor_is_supported():
+            """Check every Ingress request; an unavailable Supervisor fails closed."""
+            token = os.environ.get("SUPERVISOR_TOKEN", "")
+            if not token:
+                return False
+            try:
+                async with asyncio.timeout(5.0):
+                    await self._ingress_checks.acquire()
+                    try:
+                        task = asyncio.create_task(
+                            asyncio.to_thread(check_supervisor_version, token)
+                        )
+                    except BaseException:
+                        self._ingress_checks.release()
+                        raise
+                    # A timed-out thread keeps running. Hold the slot until it
+                    # actually finishes, rather than allowing unbounded work.
+                    def ingress_check_done(completed):
+                        self._ingress_checks.release()
+                        if not completed.cancelled():
+                            completed.exception()
+
+                    task.add_done_callback(ingress_check_done)
+                    return await asyncio.shield(task)
+            except Exception:
+                # Unknown or malformed Supervisor responses never grant access.
+                return False
 
         async def cleanup_preview_frames():
             """Периодически освобождать память по истечении TTL кадров."""
@@ -203,13 +443,23 @@ class API():
                     pass
                 self._face_model_task = None
             if self.face_debug_store is not None:
-                try:
-                    await asyncio.to_thread(self.face_debug_store.stop, 10.0)
-                except Exception as err:
-                    self.logger.warning(
-                        "Face-debug writer shutdown failed (%s)",
-                        type(err).__name__,
-                    )
+                async def stop_face_store():
+                    try:
+                        await asyncio.to_thread(self.face_debug_store.stop, 10.0)
+                    except Exception as err:
+                        self.logger.warning(
+                            "Face-debug writer shutdown failed (%s)",
+                            type(err).__name__,
+                        )
+
+                rematch = self._rematch_task
+                if rematch is not None and not rematch.done():
+                    done, _ = await asyncio.wait({rematch}, timeout=1.0)
+                    if not done:
+                        self.logger.warning("Deferring face-debug shutdown until rematch finishes")
+                        rematch.add_done_callback(lambda _: asyncio.create_task(stop_face_store()))
+                        return
+                await stop_face_store()
 
         def profiles_enabled():
             return bool(self.auth_key and self.profile_store is not None)
@@ -294,13 +544,15 @@ class API():
                     )
             body = bytearray()
             async for chunk in request.stream():
-                body.extend(chunk)
-                if len(body) > max_bytes:
+                if len(chunk) > max_bytes - len(body):
                     raise HTTPException(
                         status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                         detail="JSON request exceeds the configured size limit.",
                     )
+                body.extend(chunk)
             try:
+                if max_bytes > _MAX_FACE_JSON_REQUEST_BYTES:
+                    return await cooperative_json_loads(body)
                 return json.loads(body.decode("utf-8"))
             except (UnicodeDecodeError, ValueError, RecursionError) as err:
                 raise HTTPException(
@@ -329,22 +581,26 @@ class API():
 
         @self.api.middleware("http")
         async def enforce_api_key(request: Request, call_next):
-            # Supervisor Ingress can forward consecutive slashes (//faces.html).
-            # StaticFiles accepts these, so normalize them for all access checks.
-            # Do not rewrite the ASGI scope or alter how routes handle the request.
-            path = "/" + "/".join(
-                part for part in request.scope.get("path", "").split("/") if part
-            )
+            # Scope is decoded by ASGI. Reject traversal rather than letting
+            # StaticFiles normalize it to a different, potentially private path.
+            raw_path = request.scope.get("path", "")
+            if any(part in {".", ".."} for part in raw_path.split("/")):
+                return JSONResponse(status_code=400, content={"detail": "Invalid path."})
+            path = "/" + "/".join(part for part in raw_path.split("/") if part)
             root_path = "/" + "/".join(
                 part for part in request.scope.get("root_path", "").split("/") if part
             )
-            if root_path != "/" and (
-                path == root_path or path.startswith(root_path + "/")
-            ):
+            if root_path != "/" and (path == root_path or path.startswith(root_path + "/")):
                 path = path[len(root_path):] or "/"
-            if not self.face_enabled and path == "/faces.html" and request.method in {
-                "GET", "HEAD"
-            }:
+            is_face_api = path == "/faces" or path.startswith("/faces/")
+            is_face_page = path == "/faces.html"
+            is_editor_api = (
+                path in {"/detectors", "/detect", "/image", "/profiles", "/preview", "/ingress/csrf"}
+                or (path == "/stream" and request.method == "POST")
+                or path.startswith("/profiles/")
+                or path.startswith("/preview/")
+            )
+            if not self.face_enabled and is_face_page and request.method in {"GET", "HEAD"}:
                 return HTMLResponse(
                     content=_FACE_DISABLED_PAGE,
                     headers={
@@ -352,74 +608,74 @@ class API():
                         "X-Content-Type-Options": "nosniff",
                     },
                 )
-            if (
-                self.face_enabled
-                and not self.face_diagnostics_enabled
-                and path == "/faces.html"
-                and request.method in {"GET", "HEAD"}
-            ):
-                # Counts are private. Trust only authenticated Supervisor Ingress
-                # requests or the configured server API key, never browser input.
-                remote_host = request.client.host if request.client else None
-                via_ingress = (
-                    remote_host == "172.30.32.2"
-                    and bool(request.headers.get("x-remote-user-id"))
+            if not self.face_enabled and (is_face_api or is_face_page):
+                return JSONResponse(status_code=404, content={"detail": "Not found."})
+
+            key_ok = api_key_matches(self.auth_key, request.headers.get("doods-auth-key"))
+            remote_host = request.client.host if request.client else None
+            identity = ingress_user_id(remote_host, request.headers)
+            ingress_ok = False
+            if (is_face_api or is_face_page or is_editor_api) and not key_ok and self.auth_key and identity:
+                supervisor_ok = await supervisor_is_supported()
+                ingress_ok = is_authenticated_ingress_request(
+                    remote_host, request.headers, supervisor_verified=supervisor_ok,
                 )
-                via_api_key = api_key_matches(
-                    self.auth_key, request.headers.get("doods-auth-key")
-                )
-                if not (via_ingress or via_api_key):
+            if is_face_api or is_face_page or is_editor_api:
+                if not (key_ok or ingress_ok):
+                    # Show an actionable but non-sensitive page to authenticated
+                    # Ingress users while the Supervisor check is unavailable.
+                    if is_face_page and identity and request.method in {"GET", "HEAD"}:
+                        return HTMLResponse(
+                            content="<!doctype html><html lang='ru'><meta charset='utf-8'><title>Лица недоступны</title>"
+                            "<body><h1>Лица временно недоступны</h1><p>Проверьте API-ключ и Supervisor "
+                            "версии 2026.10.2 или новее. После проверки обновите страницу.</p></body></html>",
+                            status_code=503,
+                            headers={"Cache-Control": "no-store"},
+                        )
                     return JSONResponse(
-                        status_code=status.HTTP_401_UNAUTHORIZED,
+                        status_code=401,
                         content={"detail": "Authentication required."},
                         headers={"Cache-Control": "no-store"},
                     )
-                page = await asyncio.to_thread(self._face_summary_html)
-                return HTMLResponse(
-                    content=page,
-                    headers={
-                        "Cache-Control": "no-store, must-revalidate",
-                        "X-Content-Type-Options": "nosniff",
-                    },
-                )
-            if (
-                self.face_enabled
-                and not self.face_diagnostics_enabled
-                and (
-                    path in {"/faces/debug", "/faces/people", "/faces/backup", "/faces/restore"}
-                    or path.startswith("/faces/debug/")
-                    or path.startswith("/faces/people/")
-                )
-            ):
-                return JSONResponse(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    content={"detail": "Not found."},
-                    headers={"Cache-Control": "no-store"},
-                )
-            if not self.face_enabled and (
-                path in {"/faces", "/faces.html"} or path.startswith("/faces/")
-            ):
-                return JSONResponse(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    content={"detail": "Not found."},
-                    headers={"Cache-Control": "no-store"},
-                )
-            if self.auth_key and is_protected_api_path(path):
-                # Разрешить аутентифицированным пользователям Home Assistant
-                # через Supervisor Ingress без API-ключа; прямые вызовы всё
-                # равно требуют doods-auth-key.
-                remote_host = request.client.host if request.client else None
-                if not is_authenticated_ingress_request(remote_host, request.headers):
-                    supplied_key = request.headers.get("doods-auth-key")
-                    has_api_key = api_key_matches(self.auth_key, supplied_key)
-                    if not has_api_key:
-                        response = JSONResponse(
-                            status_code=status.HTTP_401_UNAUTHORIZED,
-                            content={"detail": "API authentication required."},
+                if ingress_ok:
+                    request.state.faces_ingress_identity = identity
+                if (is_face_api or is_editor_api) and request.method not in {"GET", "HEAD", "OPTIONS"} and not key_ok:
+                    if not identity or not csrf_token_matches(
+                        self._csrf_secret, identity, request.headers.get("x-doods-csrf")
+                    ):
+                        return JSONResponse(
+                            status_code=403,
+                            content={"detail": "CSRF validation failed."},
+                            headers={"Cache-Control": "no-store"},
                         )
-                        response.headers["Cache-Control"] = "no-store"
-                        response.headers["X-Content-Type-Options"] = "nosniff"
-                        return response
+                if is_face_page and not self.face_diagnostics_enabled and request.method in {"GET", "HEAD"}:
+                    page = await run_gallery_operation(self._face_summary_html)
+                    return HTMLResponse(
+                        content=page,
+                        headers={
+                            "Cache-Control": "no-store, must-revalidate",
+                            "X-Content-Type-Options": "nosniff",
+                        },
+                    )
+                if not self.face_diagnostics_enabled and (
+                    path in {"/faces/debug", "/faces/people", "/faces/backup", "/faces/restore"}
+                    or path.startswith("/faces/debug/") or path.startswith("/faces/people/")
+                ):
+                    return JSONResponse(
+                        status_code=404,
+                        content={"detail": "Not found."},
+                        headers={"Cache-Control": "no-store"},
+                    )
+            elif (self.auth_key and is_protected_api_path(path) and not key_ok) or (
+                path == "/stream" and not key_ok
+            ):
+                # Other routes keep their existing key-only behaviour. Never
+                # grant broad ingress access without equivalent CSRF protection.
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "API authentication required."},
+                    headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+                )
             response = await call_next(request)
             if (
                 path == "/faces"
@@ -436,11 +692,12 @@ class API():
 
         async def authorize_websocket(websocket: WebSocket) -> bool:
             if not self.auth_key:
-                return True
+                await websocket.close(code=1008)
+                return False
             supplied_key = websocket.headers.get("doods-auth-key")
             if api_key_matches(self.auth_key, supplied_key):
                 return True
-            await websocket.close(code=1008, reason="Invalid API key")
+            await websocket.close(code=1008)
             return False
 
         # Enable metrics
@@ -481,16 +738,18 @@ class API():
             return {"status": "ok"}
 
         @self.api.get("/profiles")
+        @serialize_profile_operation
         async def list_profiles():
             """Получить упорядоченные по ID профили для редактора."""
             require_profiles_enabled()
-            return self.profile_store.list_profiles()
+            return await asyncio.to_thread(self.profile_store.list_profiles)
 
         @self.api.get("/profiles/{profile_id}")
+        @serialize_profile_operation
         async def get_profile(profile_id: str):
             """Получить один профиль зон."""
             require_profiles_enabled()
-            profile = self.profile_store.get(profile_id)
+            profile = await asyncio.to_thread(self.profile_store.get, profile_id)
             if profile is None:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
@@ -499,11 +758,12 @@ class API():
             return profile.as_dict()
 
         @self.api.get("/profiles/{profile_id}/preview-source")
+        @serialize_profile_operation
         async def get_profile_preview_source(profile_id: str, response: Response):
             """Получить только непрозрачный источник preview, связанный с профилем."""
             response.headers["Cache-Control"] = "no-store"
             require_profiles_enabled()
-            if self.profile_store.get(profile_id) is None:
+            if await asyncio.to_thread(self.profile_store.get, profile_id) is None:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Profile not found.",
@@ -527,6 +787,7 @@ class API():
             return {"source_id": source_id}
 
         @self.api.put("/profiles/{profile_id}/preview-source")
+        @serialize_profile_operation
         async def put_profile_preview_source(
             profile_id: str,
             source_data: dict,
@@ -535,7 +796,7 @@ class API():
             """Запомнить opaque source_id отдельно от JSON профиля и JPEG-кадров."""
             response.headers["Cache-Control"] = "no-store"
             require_profiles_enabled()
-            if self.profile_store.get(profile_id) is None:
+            if await asyncio.to_thread(self.profile_store.get, profile_id) is None:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Profile not found.",
@@ -573,10 +834,11 @@ class API():
             "/profiles/{profile_id}/preview-source",
             status_code=status.HTTP_204_NO_CONTENT,
         )
+        @serialize_profile_operation
         async def delete_profile_preview_source(profile_id: str):
             """Убрать связь источника; сам профиль и временные кадры не меняются."""
             require_profiles_enabled()
-            if self.profile_store.get(profile_id) is None:
+            if await asyncio.to_thread(self.profile_store.get, profile_id) is None:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Profile not found.",
@@ -603,6 +865,7 @@ class API():
             )
 
         @self.api.put("/profiles/{profile_id}")
+        @serialize_profile_operation
         async def put_profile(profile_id: str, profile_data: dict):
             """Создать или полностью заменить профиль зон."""
             require_profiles_enabled()
@@ -626,6 +889,7 @@ class API():
             return profile.as_dict()
 
         @self.api.delete("/profiles/{profile_id}", status_code=status.HTTP_204_NO_CONTENT)
+        @serialize_profile_operation
         async def delete_profile(profile_id: str):
             """Удалить профиль; повторное удаление вернёт 404."""
             require_profiles_enabled()
@@ -657,6 +921,18 @@ class API():
                         err,
                     )
             return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+        @self.api.get("/ingress/csrf")
+        @self.api.get("/faces/csrf")
+        async def face_csrf(request: Request):
+            """Issue an in-memory, per-Ingress-user token; never expose API keys."""
+            identity = getattr(request.state, "faces_ingress_identity", None)
+            if not identity:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Ingress required.")
+            return JSONResponse(
+                content={"token": csrf_token(self._csrf_secret, identity)},
+                headers={"Cache-Control": "no-store"},
+            )
 
         @self.api.post("/faces/cameras")
         async def set_face_detection_cameras(request: Request):
@@ -692,22 +968,41 @@ class API():
                 if camera and camera not in seen:
                     seen.add(camera)
                     unique_cameras.append(camera)
-            # Список переживает рестарт App: /data/face_settings.json, не память.
-            if self.face_settings_store is not None:
-                try:
-                    unique_cameras = await asyncio.to_thread(
-                        self.face_settings_store.save_cameras,
-                        unique_cameras,
-                    )
-                except FaceSettingsError as err:
-                    self.logger.error(
-                        "Face detection cameras were not persisted: %s", err
-                    )
-                    raise HTTPException(
-                        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                        detail="Could not persist face detection cameras.",
-                    ) from err
-            self.face_analyzer.face_detection_cameras = set(unique_cameras)
+            # The persisted and live values are one ordered operation. The
+            # slot remains held when a request is cancelled until disk I/O ends.
+            try:
+                async with asyncio.timeout(5.0):
+                    await self._face_camera_settings_slot.acquire()
+            except TimeoutError:
+                raise HTTPException(status_code=503, detail="Face camera settings are busy.") from None
+
+            def save_and_apply():
+                selected = unique_cameras
+                if self.face_settings_store is not None:
+                    selected = self.face_settings_store.save_cameras(selected)
+                self.face_analyzer.face_detection_cameras = set(selected)
+                return selected
+
+            try:
+                task = asyncio.create_task(asyncio.to_thread(save_and_apply))
+            except BaseException:
+                self._face_camera_settings_slot.release()
+                raise
+
+            def settings_done(completed):
+                self._face_camera_settings_slot.release()
+                if not completed.cancelled():
+                    completed.exception()
+
+            task.add_done_callback(settings_done)
+            try:
+                unique_cameras = await asyncio.shield(task)
+            except FaceSettingsError as err:
+                self.logger.error("Face detection cameras were not persisted: %s", err)
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="Could not persist face detection cameras.",
+                ) from err
             self.logger.info(
                 "Face detection cameras updated: %s",
                 ", ".join(unique_cameras) if unique_cameras else "(none)",
@@ -732,8 +1027,8 @@ class API():
             """Текущий статус модели и локального ограниченного хранилища."""
             require_face_debug_enabled()
             return {
-                "model": self.face_analyzer.model_status(),
-                "storage": self.face_debug_store.status(),
+                "model": await asyncio.to_thread(self.face_analyzer.model_status),
+                "storage": await run_debug_operation(self.face_debug_store.status),
                 "gallery_enabled": face_gallery_enabled(),
                 "face_detection_cameras": sorted(
                     self.face_analyzer.face_detection_cameras or []
@@ -749,11 +1044,11 @@ class API():
             require_face_debug_enabled()
             try:
                 return {
-                    "entries": await asyncio.to_thread(
+                    "entries": await run_debug_operation(
                         self.face_debug_store.list_logs,
                         limit,
                     ),
-                    "storage": await asyncio.to_thread(self.face_debug_store.status),
+                    "storage": await run_debug_operation(self.face_debug_store.status),
                 }
             except FaceDebugValidationError as err:
                 raise HTTPException(
@@ -772,11 +1067,11 @@ class API():
             require_face_debug_enabled()
             try:
                 return {
-                    "captures": await asyncio.to_thread(
+                    "captures": await run_debug_operation(
                         self.face_debug_store.list_captures,
                         limit,
                     ),
-                    "storage": await asyncio.to_thread(self.face_debug_store.status),
+                    "storage": await run_debug_operation(self.face_debug_store.status),
                 }
             except FaceDebugValidationError as err:
                 raise HTTPException(
@@ -798,7 +1093,7 @@ class API():
             """Отдать retained JPEG только после проверки face API key."""
             require_face_debug_enabled()
             try:
-                image = await asyncio.to_thread(
+                image = await run_debug_operation(
                     self.face_debug_store.get_capture_image,
                     capture_id,
                     kind=kind,
@@ -845,7 +1140,7 @@ class API():
                     detail="Select a person and explicitly confirm sample enrollment.",
                 )
             try:
-                capture = await asyncio.to_thread(
+                capture = await run_debug_operation(
                     self.face_debug_store.get_capture,
                     capture_id,
                 )
@@ -854,11 +1149,11 @@ class API():
                 faces = capture.get("faces", [])
                 if not 0 <= face_index < len(faces):
                     raise FaceDebugNotFoundError("Face crop not found")
-                jpeg_bytes = await asyncio.to_thread(
+                jpeg_bytes = await run_debug_operation(
                     self.face_debug_store.get_capture_frame,
                     capture_id,
                 )
-                embedding = await asyncio.to_thread(
+                embedding = await run_face_inference(
                     self.face_analyzer.embedding_from_capture,
                     jpeg_bytes,
                     expected_bbox=faces[face_index]["bbox"],
@@ -890,7 +1185,7 @@ class API():
                 ) from err
 
             try:
-                return await asyncio.to_thread(
+                return await run_gallery_operation(
                     self.face_gallery_store.add_sample,
                     payload.get("person_id"),
                     model_id="opencv_sface",
@@ -921,7 +1216,7 @@ class API():
         async def list_face_people():
             """Список людей без embedding-векторов."""
             require_face_gallery_enabled()
-            return await asyncio.to_thread(self.face_gallery_store.list_people)
+            return await run_gallery_operation(self.face_gallery_store.list_people)
 
         @self.api.post("/faces/people", status_code=status.HTTP_201_CREATED)
         async def create_face_person(request: Request):
@@ -934,7 +1229,7 @@ class API():
                     detail="Expected only the name field.",
                 )
             try:
-                return await asyncio.to_thread(
+                return await run_gallery_operation(
                     self.face_gallery_store.create_person,
                     payload.get("name"),
                 )
@@ -955,7 +1250,7 @@ class API():
             """Получить человека и метаданные образцов, не сами embeddings."""
             require_face_gallery_enabled()
             try:
-                person = await asyncio.to_thread(
+                person = await run_gallery_operation(
                     self.face_gallery_store.get_person,
                     person_id,
                 )
@@ -982,7 +1277,7 @@ class API():
                     detail="Expected only the name field.",
                 )
             try:
-                person = await asyncio.to_thread(
+                person = await run_gallery_operation(
                     self.face_gallery_store.rename_person,
                     person_id,
                     payload.get("name"),
@@ -1013,7 +1308,7 @@ class API():
             """Удалить человека и все связанные embeddings."""
             require_face_gallery_enabled()
             try:
-                deleted = await asyncio.to_thread(
+                deleted = await run_gallery_operation(
                     self.face_gallery_store.delete_person,
                     person_id,
                 )
@@ -1021,6 +1316,12 @@ class API():
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail=str(err),
+                ) from err
+            except FaceGalleryCleanupError as err:
+                self.logger.error("Face gallery image cleanup failed; metadata remains unchanged")
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="Private face image cleanup failed; gallery metadata remains unchanged.",
                 ) from err
             except FaceGalleryStoreError as err:
                 self.logger.error("Face gallery delete failed: %s", err)
@@ -1043,12 +1344,12 @@ class API():
             try:
                 # Эталон хранится в постоянном буфере person_faces и не вытесняется
                 # вместе с кадрами; FIFO-буфер кадров используем только как fallback.
-                jpeg_bytes = await asyncio.to_thread(
+                jpeg_bytes = await run_gallery_operation(
                     self.face_gallery_store.get_reference_face_image,
                     person_id,
                 )
                 if jpeg_bytes is None:
-                    reference = await asyncio.to_thread(
+                    reference = await run_gallery_operation(
                         self.face_gallery_store.get_person_face_reference,
                         person_id,
                     )
@@ -1059,7 +1360,7 @@ class API():
                         )
                     capture_id = reference["capture_id"]
                     face_index = reference["face_index"]
-                    jpeg_bytes = await asyncio.to_thread(
+                    jpeg_bytes = await run_debug_operation(
                         self.face_debug_store.get_capture_image,
                         capture_id,
                         kind="face",
@@ -1092,7 +1393,7 @@ class API():
             require_face_debug_enabled()
             require_face_gallery_enabled()
             try:
-                person = await asyncio.to_thread(
+                person = await run_gallery_operation(
                     self.face_gallery_store.get_person,
                     person_id,
                 )
@@ -1112,7 +1413,7 @@ class API():
                 has_image = False
                 if isinstance(sample_id, str):
                     try:
-                        has_image = await asyncio.to_thread(
+                        has_image = await run_gallery_operation(
                             self.face_gallery_store.has_person_face_image,
                             person_id,
                             sample_id,
@@ -1136,7 +1437,7 @@ class API():
             require_face_debug_enabled()
             require_face_gallery_enabled()
             try:
-                jpeg_bytes = await asyncio.to_thread(
+                jpeg_bytes = await run_gallery_operation(
                     self.face_gallery_store.get_person_face_image,
                     person_id,
                     sample_id,
@@ -1162,7 +1463,7 @@ class API():
             """Список кадров-совпадений лиц (состояние matched)."""
             require_face_debug_enabled()
             try:
-                matches = await asyncio.to_thread(
+                matches = await run_debug_operation(
                     self.face_debug_store.list_matches,
                 )
             except FaceDebugStoreError as err:
@@ -1182,7 +1483,7 @@ class API():
             """Вернуть изображение кадра-совпадения или кроп найденного лица."""
             require_face_debug_enabled()
             try:
-                jpeg_bytes = await asyncio.to_thread(
+                jpeg_bytes = await run_debug_operation(
                     self.face_debug_store.get_match_image,
                     capture_id,
                     kind=kind,
@@ -1209,16 +1510,15 @@ class API():
             """Флаги новых данных для автообновления фронтенда (без самих кадров)."""
             require_face_debug_enabled()
             return {
-                "frames": await asyncio.to_thread(
+                "frames": await run_debug_operation(
                     self.face_debug_store.has_new_frames
                 ),
-                "matches": await asyncio.to_thread(
+                "matches": await run_debug_operation(
                     self.face_debug_store.has_new_matches
                 ),
             }
 
-        @self.api.post("/faces/debug/rematch")
-        async def rematch_existing_captures():
+        async def rematch_existing_captures_worker():
             """Перепроверить существующие кадры в буфере на совпадение с галереей.
 
             Для каждого кадра с лицом повторно вычисляет SFace-embedding и
@@ -1232,7 +1532,7 @@ class API():
                     detail="Face analyzer or debug store is unavailable.",
                 )
             try:
-                captures = await asyncio.to_thread(
+                captures = await run_debug_operation(
                     self.face_debug_store.list_captures,
                     100,
                 )
@@ -1253,7 +1553,7 @@ class API():
                     continue
                 processed += 1
                 try:
-                    jpeg_bytes = await asyncio.to_thread(
+                    jpeg_bytes = await run_debug_operation(
                         self.face_debug_store.get_capture_image,
                         capture_id,
                         kind="frame",
@@ -1267,11 +1567,11 @@ class API():
                     encoded = np.frombuffer(jpeg_bytes, dtype=np.uint8)
                     import cv2
 
-                    frame = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
+                    frame = await asyncio.to_thread(cv2.imdecode, encoded, cv2.IMREAD_COLOR)
                     if frame is None:
                         errors += 1
                         continue
-                    raw_results = await asyncio.to_thread(
+                    raw_results = await run_face_inference(
                         self.face_analyzer.match_frame_all, frame, source_id,
                     )
                     faces = capture.get("faces", []) or []
@@ -1279,16 +1579,18 @@ class API():
                     for result in mapped:
                         result["sface_input_origin"] = "rematch_unavailable"
                     match_result = self.face_analyzer._best_match(mapped)
-                    await asyncio.to_thread(
+                    updated = await run_debug_operation(
                         self.face_debug_store.update_capture_match,
                         capture_id, match_result, mapped,
                     )
+                    if not updated:
+                        continue
                     if any(result.get("state") == "matched" for result in mapped):
                         face_images = []
                         for face in faces:
                             index = face.get("face_index")
                             try:
-                                image = await asyncio.to_thread(
+                                image = await run_debug_operation(
                                     self.face_debug_store.get_capture_image,
                                     capture_id, kind="face", face_index=index,
                                 )
@@ -1297,7 +1599,7 @@ class API():
                             face_images.append(image)
                         capture["match"] = match_result
                         capture["matches"] = mapped
-                        await asyncio.to_thread(
+                        await run_debug_operation(
                             self.face_debug_store._write_match_capture,
                             capture_id, jpeg_bytes, capture, face_images=face_images,
                         )
@@ -1311,6 +1613,30 @@ class API():
                 "new_matches": new_matches,
                 "errors": errors,
             }
+
+        @self.api.post("/faces/debug/rematch")
+        async def rematch_existing_captures():
+            require_face_debug_enabled()
+            if self._rematch_slot.locked():
+                raise HTTPException(status_code=409, detail="Rematch is already running.")
+            await self._rematch_slot.acquire()
+            try:
+                task = asyncio.create_task(rematch_existing_captures_worker())
+                self._rematch_task = task
+            except BaseException:
+                self._rematch_slot.release()
+                raise
+
+            def finish_rematch(completed):
+                self._rematch_slot.release()
+                self._rematch_task = None
+                if not completed.cancelled():
+                    completed.exception()
+
+            task.add_done_callback(finish_rematch)
+            # A disconnected client does not abort a synchronous analysis in
+            # progress. Keep the admission slot until the entire job finishes.
+            return await asyncio.shield(task)
 
         @self.api.post(
             "/faces/people/{person_id}/samples",
@@ -1332,7 +1658,7 @@ class API():
                     detail="Expected manual_confirmation, model_id, model_version and embedding.",
                 )
             try:
-                return await asyncio.to_thread(
+                return await run_gallery_operation(
                     self.face_gallery_store.add_sample,
                     person_id,
                     model_id=payload.get("model_id"),
@@ -1378,7 +1704,7 @@ class API():
         async def _do_delete_face_sample(person_id: str, sample_id: str) -> Response:
             require_face_gallery_enabled()
             try:
-                deleted = await asyncio.to_thread(
+                deleted = await run_gallery_operation(
                     self.face_gallery_store.delete_sample,
                     person_id,
                     sample_id,
@@ -1387,6 +1713,12 @@ class API():
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail=str(err),
+                ) from err
+            except FaceGalleryCleanupError as err:
+                self.logger.error("Face gallery image cleanup failed; metadata remains unchanged")
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="Private face image cleanup failed; gallery metadata remains unchanged.",
                 ) from err
             except FaceGalleryStoreError as err:
                 self.logger.error("Face gallery delete failed: %s", err)
@@ -1402,14 +1734,17 @@ class API():
             return Response(status_code=status.HTTP_204_NO_CONTENT)
 
         @self.api.get("/faces/backup")
+        @serialize_face_backup_operation
         async def export_face_gallery_backup():
             """Скачать embeddings только по защищённому API и с no-store."""
             require_face_gallery_enabled()
-            backup = await asyncio.to_thread(
+            backup = await run_gallery_operation(
                 self.face_gallery_store.export_backup
             )
-            return JSONResponse(
-                content=backup,
+            content = await cooperative_json_dumps(backup)
+            return Response(
+                content=content,
+                media_type="application/json",
                 headers={
                     "Content-Disposition": 'attachment; filename="dooods2f-face-gallery.json"',
                     "Cache-Control": "no-store",
@@ -1418,6 +1753,7 @@ class API():
             )
 
         @self.api.post("/faces/restore")
+        @serialize_face_backup_operation
         async def restore_face_gallery_backup(request: Request):
             """Заменить галерею только по явной команде и валидной резервной копии."""
             require_face_gallery_enabled()
@@ -1435,7 +1771,7 @@ class API():
                     detail="Restore requires confirm_replace=true and a backup object.",
                 )
             try:
-                return await asyncio.to_thread(
+                return await run_gallery_operation(
                     self.face_gallery_store.replace_from_backup,
                     payload.get("backup"),
                 )
@@ -1604,7 +1940,7 @@ class API():
                     id=detect_request.id,
                     error="Profile features require configured API authentication.",
                 )
-            detect_response = self.doods.detect(detect_request)
+            detect_response = await run_http_detection(detect_request)
             if detect_response.error:
                 response.status_code = status.HTTP_400_BAD_REQUEST
             # If we requested an image, base64 encode it back to the user.
@@ -1612,68 +1948,81 @@ class API():
                 detect_response.image = base64.b64encode(detect_response.image)
             return detect_response
         
+        async def detect_stream_session(websocket: WebSocket):
+            await websocket.accept()
+            pending = set()
+            send_lock = asyncio.Lock()
+
+            async def send_response(result):
+                async with send_lock:
+                    await websocket.send_json(result.asdict(include_none=False))
+
+            async def process_request(detect_request):
+                try:
+                    result = await run_http_detection(detect_request)
+                    if detect_request.image and result.image is not None:
+                        result.image = base64.b64encode(result.image).decode("ascii")
+                    await send_response(result)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as err:
+                    # Do not log request payloads, images, or stream URLs.
+                    self.logger.warning("WebSocket detection failed (%s)", type(err).__name__)
+                    try:
+                        await send_response(odrpc.DetectResponse(
+                            id=detect_request.id, error="Detection failed or detector busy"
+                        ))
+                    except Exception:
+                        pass
+
+            try:
+                while True:
+                    # Keep receiving while busy so a disconnect is observable.
+                    # Reject excess work rather than building an unbounded queue.
+                    detect_config = await websocket.receive_json()
+                    try:
+                        detect_request = odrpc.DetectRequest(**detect_config)
+                    except (TypeError, ValueError):
+                        await send_response(odrpc.DetectResponse(error="could not parse request body"))
+                        continue
+                    if len(pending) >= 2:
+                        await send_response(odrpc.DetectResponse(
+                            id=detect_request.id, error="Detector busy; retry later."
+                        ))
+                        continue
+                    if detect_request.profile_id and not profiles_enabled():
+                        await send_response(odrpc.DetectResponse(
+                            id=detect_request.id,
+                            error="Profile features require configured API authentication.",
+                        ))
+                        continue
+                    task = asyncio.create_task(process_request(detect_request))
+                    pending.add(task)
+                    task.add_done_callback(pending.discard)
+            except WebSocketDisconnect:
+                pass
+            except Exception as err:
+                self.logger.warning("WebSocket detection stopped (%s)", type(err).__name__)
+            finally:
+                for task in tuple(pending):
+                    task.cancel()
+                if pending:
+                    await asyncio.gather(*tuple(pending), return_exceptions=True)
+
         @self.api.websocket("/detect")
         async def detect_stream(websocket: WebSocket):
             if not await authorize_websocket(websocket):
                 return
-            await websocket.accept()
-            detect_responses = asyncio.Queue()
-            executor = ThreadPoolExecutor()
-            async def detect_handle(detect_request: odrpc.DetectRequest):
-                try:
-                    detect_response = self.doods.detect(detect_request)
-                    if detect_request.image and detect_response.image is not None:
-                        detect_response.image = base64.b64encode(detect_response.image)
-                    await detect_responses.put(detect_response)
-                except asyncio.TimeoutError:
-                    self.logger.error("Detector timeout error")
-                except Exception as e:
-                    self.logger.error("Exception({0}):{1!r}".format(type(e).__name__, e.args))
-
-            def detect_thread(detect_request: odrpc.DetectRequest):
-                loop = asyncio.new_event_loop()
-                asyncio.set_event_loop(loop)
-                try:
-                    loop.run_until_complete(detect_handle(detect_request))
-                    loop.close()
-                except Exception as e:
-                    self.logger.error("Exception({0}):{1!r}".format(type(e).__name__, e.args))
-                    loop.close()
-
-            async def send_detect_responses():
-                try:
-                    while True:
-                        detect_response = await detect_responses.get()
-                        await websocket.send_json(detect_response.asdict(include_none=False))
-                except Exception as e:
-                    self.logger.error("Exception({0}):{1!r}".format(type(e).__name__, e.args))
-
-            send_detect_responses_task = asyncio.create_task(send_detect_responses())
-            
-            while True:
-                try:
-                    detect_config = await websocket.receive_json()
-                    detect_request = odrpc.DetectRequest(**detect_config)
-                    if detect_request.profile_id and not profiles_enabled():
-                        await detect_responses.put(
-                            odrpc.DetectResponse(
-                                id=detect_request.id,
-                                error="Profile features require configured API authentication.",
-                            )
-                        )
-                        continue
-                    executor.submit(detect_thread, detect_request)
-                except TypeError:
-                    await detect_responses.put(odrpc.DetectResponse(error='could not parse request body'))
-                except WebSocketDisconnect:
-                    send_detect_responses_task.cancel()
-                    executor.shutdown()
-                    break
-                except Exception as e:
-                    self.logger.error("Exception({0}):{1!r}".format(type(e).__name__, e.args))
-                    send_detect_responses_task.cancel()
-                    executor.shutdown()
-                    break
+            # This runs on one event loop. An uncontended acquire cannot yield,
+            # so the locked check and reservation are atomic between tasks.
+            if self._detect_websocket_connections.locked():
+                await websocket.close(code=1013)
+                return
+            await self._detect_websocket_connections.acquire()
+            try:
+                await detect_stream_session(websocket)
+            finally:
+                self._detect_websocket_connections.release()
 
         @self.api.post("/image")
         async def image(detect_request: odrpc.DetectRequest, response: Response):
@@ -1685,32 +2034,89 @@ class API():
                 )
             if not detect_request.image:
                 detect_request.image = ".jpg"
-            detect_response = self.doods.detect(detect_request)
+            detect_response = await run_http_detection(detect_request)
             if detect_response.error:
                 return Response(status_code=status.HTTP_400_BAD_REQUEST, content=detect_response.error)
             return Response(content=detect_response.image, media_type="image/jpeg")
 
-        @self.api.get("/stream")
-        async def stream(detect_request: str = '{}'):
-            detect_request_dict = json.loads(detect_request)
-            detect_request = odrpc.DetectRequest(**detect_request_dict)
-            # logger.info('stream request: %s', detect_request)
+        async def open_http_stream(detect_request: odrpc.DetectRequest, request: Request):
+            """Wait for the first frame or disconnect before committing a status."""
             if detect_request.profile_id and not profiles_enabled():
                 raise HTTPException(
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail="Profile features require configured API authentication.",
                 )
-            detect_request.image = ".jpg" # Must be jpg
-            return StreamingResponse(Streamer.mjpeg_streamer(Streamer(self.doods).start_stream(detect_request)), media_type="multipart/x-mixed-replace;boundary=frame")
+            detect_request.image = ".jpg"
+            handler = Streamer(self.doods)
+            frames = handler.mjpeg_streamer(detect_request)
+            async def wait_for_disconnect():
+                while True:
+                    message = await request.receive()
+                    if message["type"] == "http.disconnect":
+                        return
 
-        @self.api.websocket("/stream")
-        async def websocket_stream(websocket: WebSocket):
-            if not await authorize_websocket(websocket):
-                return
+            frame_task = asyncio.create_task(frames.__anext__())
+            disconnect_task = asyncio.create_task(wait_for_disconnect())
+            first = None
+            try:
+                done, _ = await asyncio.wait(
+                    {frame_task, disconnect_task},
+                    timeout=_STREAM_FIRST_FRAME_TIMEOUT,
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+                if disconnect_task in done:
+                    disconnect_task.result()
+                    raise HTTPException(status_code=499, detail="Client disconnected.")
+                if frame_task not in done:
+                    raise HTTPException(status_code=504, detail="Stream did not produce a frame in time.")
+                first = frame_task.result()
+            except StopAsyncIteration:
+                raise HTTPException(status_code=503, detail="Stream capacity unavailable or stream ended.") from None
+            except HTTPException:
+                raise
+            except Exception:
+                # Native exceptions can contain a source URL and credentials.
+                self.logger.warning("Could not start camera stream")
+                raise HTTPException(status_code=502, detail="Could not start camera stream.") from None
+            finally:
+                for task in (frame_task, disconnect_task):
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(frame_task, disconnect_task, return_exceptions=True)
+                if first is None:
+                    await frames.aclose()
+
+            async def body():
+                try:
+                    yield first
+                    async for frame in frames:
+                        yield frame
+                finally:
+                    await frames.aclose()
+
+            return StreamingResponse(
+                body(),
+                media_type="multipart/x-mixed-replace;boundary=frame",
+                headers={"Cache-Control": "no-store"},
+            )
+
+        @self.api.get("/stream")
+        async def stream(request: Request, detect_request: str = '{}'):
+            detect_request_dict = json.loads(detect_request)
+            return await open_http_stream(odrpc.DetectRequest(**detect_request_dict), request)
+
+        @self.api.post("/stream")
+        async def stream_from_body(detect_request: odrpc.DetectRequest, request: Request):
+            """Start the browser stream without exposing its source in the URL."""
+            return await open_http_stream(detect_request, request)
+
+        async def websocket_stream_session(websocket: WebSocket):
             await websocket.accept()
             streamer = None
+            stream_handler = None
+            stream_read = None
+            receive_task = None
             try:
-                # Fetch the initial request payload
                 detect_config = await websocket.receive_json()
                 detect_request = odrpc.DetectRequest(**detect_config)
                 if detect_request.profile_id and not profiles_enabled():
@@ -1722,39 +2128,67 @@ class API():
                     await websocket.close(code=1008)
                     return
 
-                # Run the stream detector and return the results.
-                streamer = Streamer(self.doods).start_stream(detect_request)
-                for detect_response in streamer:
-                    # If we requested an image, base64 encode it back to the user
-                    if detect_request.image and detect_response.image is not None:
-                        detect_response.image = base64.b64encode(detect_response.image).decode('utf-8')
-                    await websocket.send_json(detect_response.asdict(include_none=False))            
-                    # Fake poll to maintain updated connection state
-                    try:
-                        await asyncio.wait_for(websocket.receive_text(), 0.0001)   
-                    except asyncio.TimeoutError:
-                        pass
+                stream_handler = Streamer(self.doods)
+                streamer = stream_handler.start_stream(detect_request)
+                sentinel = object()
+                receive_task = asyncio.create_task(websocket.receive())
+                while True:
+                    if stream_read is None:
+                        stream_read = asyncio.create_task(asyncio.to_thread(next, streamer, sentinel))
+                    done, _ = await asyncio.wait(
+                        {stream_read, receive_task}, return_when=asyncio.FIRST_COMPLETED
+                    )
+                    if receive_task in done:
+                        message = receive_task.result()
+                        if message.get("type") == "websocket.disconnect":
+                            break
+                        receive_task = asyncio.create_task(websocket.receive())
+                    if stream_read in done:
+                        detect_response = stream_read.result()
+                        stream_read = None
+                        if detect_response is sentinel:
+                            break
+                        if detect_request.image and detect_response.image is not None:
+                            detect_response.image = base64.b64encode(detect_response.image).decode("ascii")
+                        await websocket.send_json(detect_response.asdict(include_none=False))
+            except WebSocketDisconnect:
+                pass
+            except Exception as err:
+                self.logger.warning("WebSocket stream stopped (%s)", type(err).__name__)
+            finally:
+                if stream_handler is not None:
+                    stream_handler.stop()
+                if receive_task is not None:
+                    receive_task.cancel()
+                    await asyncio.gather(receive_task, return_exceptions=True)
+                if streamer is not None:
+                    if stream_read is not None and not stream_read.done():
+                        # Never close a generator while its worker is inside it.
+                        def finish_read(task):
+                            if not task.cancelled():
+                                task.exception()
+                            asyncio.create_task(asyncio.to_thread(streamer.close))
+                        stream_read.add_done_callback(finish_read)
+                    else:
+                        if stream_read is not None and not stream_read.cancelled():
+                            stream_read.exception()
+                        await asyncio.to_thread(streamer.close)
 
-            except Exception as e:
-                self.logger.info(e)
-                try:
-                    if streamer:
-                        streamer.send(True) # Stop the streamer
-                except StopIteration:
-                    pass
-
-        @self.api.websocket("/motion/stream")
-        async def motion_stream(websocket: WebSocket):
-            """Постоянно читать RTSP и передавать HA только кадры-кандидаты."""
+        @self.api.websocket("/stream")
+        async def websocket_stream(websocket: WebSocket):
             if not await authorize_websocket(websocket):
                 return
-            if not self.auth_key:
-                await websocket.close(
-                    code=1008,
-                    reason="API authentication is required for RTSP motion streaming.",
-                )
+            if self._stream_websocket_connections.locked():
+                await websocket.close(code=1013)
                 return
+            await self._stream_websocket_connections.acquire()
+            try:
+                await websocket_stream_session(websocket)
+            finally:
+                self._stream_websocket_connections.release()
 
+        async def motion_stream_session(websocket: WebSocket):
+            """Постоянно читать RTSP и передавать HA только кадры-кандидаты."""
             await websocket.accept()
             source_id = "unknown"
             stop_event = threading.Event()
@@ -1824,32 +2258,27 @@ class API():
             loop = asyncio.get_running_loop()
             event_queue: asyncio.Queue[dict] = asyncio.Queue(maxsize=4)
 
-            def publish(event: dict) -> None:
-                """Forward worker events without blocking its RTSP-reader thread."""
-                def enqueue() -> None:
-                    if event_queue.full():
-                        try:
-                            event_queue.get_nowait()
-                        except asyncio.QueueEmpty:
-                            pass
-                    try:
-                        event_queue.put_nowait(event)
-                    except asyncio.QueueFull:
-                        pass
+            relay = _MotionEventRelay(loop, event_queue, stop_event)
+            publish = relay.publish
 
-                try:
-                    loop.call_soon_threadsafe(enqueue)
-                except RuntimeError:
-                    stop_event.set()
+            if not self._motion_worker_slots.acquire(blocking=False):
+                await websocket.send_json({"type": "error", "source_id": source_id, "error": "motion_stream_capacity"})
+                await websocket.close(code=1013)
+                return
+            try:
+                worker = MotionStreamWorker(
+                    request,
+                    gate,
+                    stop_event,
+                    publish,
+                    face_analyzer=self.face_analyzer,
+                    artifact_diagnostics=getattr(self.config, "rtsp_artifact_diagnostics", False),
+                )
+            except BaseException:
+                self._motion_worker_slots.release()
+                raise
 
-            worker = MotionStreamWorker(
-                request,
-                gate,
-                stop_event,
-                publish,
-                face_analyzer=self.face_analyzer,
-                artifact_diagnostics=getattr(self.config, "rtsp_artifact_diagnostics", False),
-            )
+            worker_finished = asyncio.Event()
 
             def run_worker() -> None:
                 try:
@@ -1866,13 +2295,24 @@ class API():
                             "state": "error",
                         }
                     )
+                finally:
+                    self._motion_worker_slots.release()
+                    try:
+                        loop.call_soon_threadsafe(worker_finished.set)
+                    except RuntimeError:
+                        # The event loop can already be closed at process shutdown.
+                        pass
 
             worker_thread = threading.Thread(
                 target=run_worker,
                 name=f"doods-rtsp-motion-{source_id[:32]}",
                 daemon=True,
             )
-            worker_thread.start()
+            try:
+                worker_thread.start()
+            except BaseException:
+                self._motion_worker_slots.release()
+                raise
             receive_task = asyncio.create_task(websocket.receive())
             event_task = None
 
@@ -1906,6 +2346,7 @@ class API():
                 pass
             finally:
                 stop_event.set()
+                relay.close()
                 if event_task is not None:
                     if not event_task.done():
                         event_task.cancel()
@@ -1914,25 +2355,48 @@ class API():
                     receive_task.cancel()
                     await asyncio.gather(receive_task, return_exceptions=True)
                 if worker_thread is not None:
-                    await asyncio.to_thread(worker_thread.join, 6.0)
+                    try:
+                        async with asyncio.timeout(6.0):
+                            await worker_finished.wait()
+                    except TimeoutError:
+                        # The native worker keeps its own capacity slot until it exits.
+                        pass
+
+        @self.api.websocket("/motion/stream")
+        async def motion_stream(websocket: WebSocket):
+            if not await authorize_websocket(websocket):
+                return
+            if not self.auth_key:
+                await websocket.close(code=1008)
+                return
+            if self._motion_websocket_connections.locked():
+                await websocket.close(code=1013)
+                return
+            await self._motion_websocket_connections.acquire()
+            try:
+                await motion_stream_session(websocket)
+            finally:
+                self._motion_websocket_connections.release()
 
         @self.api.get("/memory")
         async def memory():
             if not self.config.trace:
                 return "Not Enabled"
-            current_mem, peak_mem = tracemalloc.get_traced_memory()
-            overhead = tracemalloc.get_tracemalloc_memory()
-            ret = [ "traced memory: %d KiB  peak: %d KiB  overhead: %d KiB" % (
-                int(current_mem // 1024), int(peak_mem // 1024), int(overhead // 1024)
-            ) ]
-            snapshot = tracemalloc.take_snapshot()
-            stats = snapshot.statistics('lineno')            
-            for trace in stats[:20]:
-                ret.append("%s" % (trace))
 
-            data = {}
-            data['traceback'] = ret
-            return data
+            def collect_snapshot():
+                current_mem, peak_mem = tracemalloc.get_traced_memory()
+                overhead = tracemalloc.get_tracemalloc_memory()
+                lines = [
+                    "traced memory: %d KiB  peak: %d KiB  overhead: %d KiB"
+                    % (current_mem // 1024, peak_mem // 1024, overhead // 1024)
+                ]
+                snapshot = tracemalloc.take_snapshot()
+                lines.extend(str(trace) for trace in snapshot.statistics("lineno")[:20])
+                return {"traceback": lines}
+
+            return await run_storage_operation(
+                self._memory_snapshot_slot, "Memory diagnostics", collect_snapshot
+            )
 
         # Mount the UI directory - must be last
         self.api.mount("/", StaticFiles(directory="html", html=True), name="static")
@@ -1984,9 +2448,18 @@ li {{ margin: .75rem 0; }} p, li {{ line-height: 1.5; }}
 </ol></section></main></body></html>"""
 
     def run(self):
-        log_config = uvicorn.config.LOGGING_CONFIG
+        log_config = copy.deepcopy(uvicorn.config.LOGGING_CONFIG)
+        log_config.setdefault("filters", {})["redact_query"] = {"()": _AccessQueryRedaction}
+        access_handler = log_config.get("handlers", {}).get("access", {})
+        access_handler["filters"] = [*access_handler.get("filters", []), "redact_query"]
         log_config["formatters"]["access"]["fmt"] = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
         log_config["formatters"]["default"]["fmt"] = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
         log_config["loggers"]["uvicorn"]["propagate"] = False # Fix a bug in logging
-        uvicorn.run(self.api, host=self.config.host, port=self.config.port, log_config=log_config) 
+        uvicorn.run(
+            self.api,
+            host=self.config.host,
+            port=self.config.port,
+            log_config=log_config,
+            proxy_headers=False,
+        )
 
