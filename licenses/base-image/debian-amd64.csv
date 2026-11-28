@@ -1,0 +1,285 @@
+Package,Version,Architecture,Source,Copyright file observed (does not resolve symlinks)
+adduser,3.134,all,,usr/share/doc/adduser/copyright
+apt,2.6.1,amd64,,usr/share/doc/apt/copyright
+base-files,12.4+deb12u6,amd64,,usr/share/doc/base-files/copyright
+base-passwd,3.6.1,amd64,,usr/share/doc/base-passwd/copyright
+bash,5.2.15-2+b7,amd64,bash (5.2.15-2),usr/share/doc/bash/copyright
+bsdutils,1:2.38.1-5+deb12u1,amd64,util-linux (2.38.1-5+deb12u1),usr/share/doc/bsdutils/copyright
+ca-certificates,20230311,all,,usr/share/doc/ca-certificates/copyright
+coreutils,9.1-1,amd64,,usr/share/doc/coreutils/copyright
+curl,7.88.1-10+deb12u6,amd64,,usr/share/doc/curl/copyright
+dash,0.5.12-2,amd64,,usr/share/doc/dash/copyright
+debconf,1.5.82,all,,usr/share/doc/debconf/copyright
+debian-archive-keyring,2023.3+deb12u1,all,,usr/share/doc/debian-archive-keyring/copyright
+debianutils,5.7-0.5~deb12u1,amd64,,usr/share/doc/debianutils/copyright
+diffutils,1:3.8-4,amd64,,usr/share/doc/diffutils/copyright
+dirmngr,2.2.40-1.1,amd64,gnupg2,usr/share/doc/dirmngr/copyright
+dpkg,1.21.22,amd64,,usr/share/doc/dpkg/copyright
+e2fsprogs,1.47.0-2,amd64,,usr/share/doc/e2fsprogs/copyright
+findutils,4.9.0-4,amd64,,usr/share/doc/findutils/copyright
+fontconfig,2.14.1-4,amd64,,usr/share/doc/fontconfig/copyright
+fontconfig-config,2.14.1-4,amd64,fontconfig,usr/share/doc/fontconfig-config/copyright
+fonts-dejavu-core,2.37-6,all,fonts-dejavu,usr/share/doc/fonts-dejavu-core/copyright
+gcc-12-base,12.2.0-14,amd64,gcc-12,usr/share/doc/gcc-12-base/copyright
+git,1:2.39.2-1.1,amd64,,usr/share/doc/git/copyright
+git-man,1:2.39.2-1.1,all,git,usr/share/doc/git-man/copyright
+gnupg,2.2.40-1.1,all,gnupg2,usr/share/doc/gnupg/copyright
+gnupg-l10n,2.2.40-1.1,all,gnupg2,usr/share/doc/gnupg-l10n/copyright
+gnupg-utils,2.2.40-1.1,amd64,gnupg2,usr/share/doc/gnupg-utils/copyright
+gpg,2.2.40-1.1,amd64,gnupg2,usr/share/doc/gpg/copyright
+gpg-agent,2.2.40-1.1,amd64,gnupg2,usr/share/doc/gpg-agent/copyright
+gpg-wks-client,2.2.40-1.1,amd64,gnupg2,usr/share/doc/gpg-wks-client/copyright
+gpg-wks-server,2.2.40-1.1,amd64,gnupg2,usr/share/doc/gpg-wks-server/copyright
+gpgconf,2.2.40-1.1,amd64,gnupg2,usr/share/doc/gpgconf/copyright
+gpgsm,2.2.40-1.1,amd64,gnupg2,usr/share/doc/gpgsm/copyright
+gpgv,2.2.40-1.1,amd64,gnupg2,usr/share/doc/gpgv/copyright
+grep,3.8-5,amd64,,usr/share/doc/grep/copyright
+gzip,1.12-1,amd64,,usr/share/doc/gzip/copyright
+hostname,3.23+nmu1,amd64,,usr/share/doc/hostname/copyright
+init-system-helpers,1.65.2,all,,usr/share/doc/init-system-helpers/copyright
+libacl1,2.3.1-3,amd64,acl,usr/share/doc/libacl1/copyright
+libaom3,3.6.0-1,amd64,aom,usr/share/doc/libaom3/copyright
+libapt-pkg6.0,2.6.1,amd64,apt,usr/share/doc/libapt-pkg6.0/copyright
+libassuan0,2.5.5-5,amd64,libassuan,usr/share/doc/libassuan0/copyright
+libattr1,1:2.5.1-4,amd64,attr,usr/share/doc/libattr1/copyright
+libaudit-common,1:3.0.9-1,all,audit,usr/share/doc/libaudit-common/copyright
+libaudit1,1:3.0.9-1,amd64,audit,usr/share/doc/libaudit1/copyright
+libavcodec59,7:5.1.5-0+deb12u1,amd64,ffmpeg,usr/share/doc/libavcodec59/copyright
+libavformat59,7:5.1.5-0+deb12u1,amd64,ffmpeg,usr/share/doc/libavformat59/copyright
+libavutil57,7:5.1.5-0+deb12u1,amd64,ffmpeg,usr/share/doc/libavutil57/copyright
+libblkid1,2.38.1-5+deb12u1,amd64,util-linux,usr/share/doc/libblkid1/copyright
+libbluray2,1:1.3.4-1,amd64,libbluray,usr/share/doc/libbluray2/copyright
+libbrotli1,1.0.9-2+b6,amd64,brotli (1.0.9-2),usr/share/doc/libbrotli1/copyright
+libbsd0,0.11.7-2,amd64,libbsd,usr/share/doc/libbsd0/copyright
+libbz2-1.0,1.0.8-5+b1,amd64,bzip2 (1.0.8-5),usr/share/doc/libbz2-1.0/copyright
+libc-bin,2.36-9+deb12u7,amd64,glibc,usr/share/doc/libc-bin/copyright
+libc6,2.36-9+deb12u7,amd64,glibc,usr/share/doc/libc6/copyright
+libcairo-gobject2,1.16.0-7,amd64,cairo,usr/share/doc/libcairo-gobject2/copyright
+libcairo2,1.16.0-7,amd64,cairo,usr/share/doc/libcairo2/copyright
+libcap-ng0,0.8.3-1+b3,amd64,libcap-ng (0.8.3-1),usr/share/doc/libcap-ng0/copyright
+libcap2,1:2.66-4,amd64,,usr/share/doc/libcap2/copyright
+libchromaprint1,1.5.1-2+b1,amd64,chromaprint (1.5.1-2),usr/share/doc/libchromaprint1/copyright
+libcjson1,1.7.15-1+deb12u1,amd64,cjson,usr/share/doc/libcjson1/copyright
+libcodec2-1.0,1.0.5-1,amd64,codec2,usr/share/doc/libcodec2-1.0/copyright
+libcom-err2,1.47.0-2,amd64,e2fsprogs,usr/share/doc/libcom-err2/copyright
+libcrypt1,1:4.4.33-2,amd64,libxcrypt,usr/share/doc/libcrypt1/copyright
+libcurl3-gnutls,7.88.1-10+deb12u6,amd64,curl,usr/share/doc/libcurl3-gnutls/copyright
+libcurl4,7.88.1-10+deb12u6,amd64,curl,usr/share/doc/libcurl4/copyright
+libdatrie1,0.2.13-2+b1,amd64,libdatrie (0.2.13-2),usr/share/doc/libdatrie1/copyright
+libdav1d6,1.0.0-2+deb12u1,amd64,dav1d,usr/share/doc/libdav1d6/copyright
+libdb5.3,5.3.28+dfsg2-1,amd64,db5.3,usr/share/doc/libdb5.3/copyright
+libdebconfclient0,0.270,amd64,cdebconf,usr/share/doc/libdebconfclient0/copyright
+libdeflate0,1.14-1,amd64,libdeflate,usr/share/doc/libdeflate0/copyright
+libdrm-amdgpu1,2.4.114-1+b1,amd64,libdrm (2.4.114-1),usr/share/doc/libdrm-amdgpu1/copyright
+libdrm-common,2.4.114-1,all,libdrm,usr/share/doc/libdrm-common/copyright
+libdrm-intel1,2.4.114-1+b1,amd64,libdrm (2.4.114-1),usr/share/doc/libdrm-intel1/copyright
+libdrm-nouveau2,2.4.114-1+b1,amd64,libdrm (2.4.114-1),usr/share/doc/libdrm-nouveau2/copyright
+libdrm-radeon1,2.4.114-1+b1,amd64,libdrm (2.4.114-1),usr/share/doc/libdrm-radeon1/copyright
+libdrm2,2.4.114-1+b1,amd64,libdrm (2.4.114-1),usr/share/doc/libdrm2/copyright
+libedgetpu1-max,16.0,amd64,libedgetpu,usr/share/doc/libedgetpu1-max/copyright
+libedit2,3.1-20221030-2,amd64,libedit,usr/share/doc/libedit2/copyright
+libelf1,0.188-2.1,amd64,elfutils,usr/share/doc/libelf1/copyright
+liberror-perl,0.17029-2,all,,usr/share/doc/liberror-perl/copyright
+libexpat1,2.5.0-1,amd64,expat,usr/share/doc/libexpat1/copyright
+libext2fs2,1.47.0-2,amd64,e2fsprogs,usr/share/doc/libext2fs2/copyright
+libffi8,3.4.4-1,amd64,libffi,usr/share/doc/libffi8/copyright
+libfontconfig1,2.14.1-4,amd64,fontconfig,usr/share/doc/libfontconfig1/copyright
+libfreetype6,2.12.1+dfsg-5+deb12u3,amd64,freetype,usr/share/doc/libfreetype6/copyright
+libfribidi0,1.0.8-2.1,amd64,fribidi,usr/share/doc/libfribidi0/copyright
+libgcc-s1,12.2.0-14,amd64,gcc-12,not observed as regular file
+libgcrypt20,1.10.1-3,amd64,,usr/share/doc/libgcrypt20/copyright
+libgdbm-compat4,1.23-3,amd64,gdbm,usr/share/doc/libgdbm-compat4/copyright
+libgdbm6,1.23-3,amd64,gdbm,usr/share/doc/libgdbm6/copyright
+libgdk-pixbuf-2.0-0,2.42.10+dfsg-1+deb12u1,amd64,gdk-pixbuf,usr/share/doc/libgdk-pixbuf-2.0-0/copyright
+libgdk-pixbuf2.0-common,2.42.10+dfsg-1+deb12u1,all,gdk-pixbuf,usr/share/doc/libgdk-pixbuf2.0-common/copyright
+libgl1,1.6.0-1,amd64,libglvnd,usr/share/doc/libgl1/copyright
+libgl1-mesa-dri,22.3.6-1+deb12u1,amd64,mesa,usr/share/doc/libgl1-mesa-dri/copyright
+libglapi-mesa,22.3.6-1+deb12u1,amd64,mesa,usr/share/doc/libglapi-mesa/copyright
+libglib2.0-0,2.74.6-2+deb12u3,amd64,glib2.0,usr/share/doc/libglib2.0-0/copyright
+libglvnd0,1.6.0-1,amd64,libglvnd,usr/share/doc/libglvnd0/copyright
+libglx-mesa0,22.3.6-1+deb12u1,amd64,mesa,usr/share/doc/libglx-mesa0/copyright
+libglx0,1.6.0-1,amd64,libglvnd,usr/share/doc/libglx0/copyright
+libgme0,0.6.3-6,amd64,game-music-emu,usr/share/doc/libgme0/copyright
+libgmp10,2:6.2.1+dfsg1-1.1,amd64,gmp,usr/share/doc/libgmp10/copyright
+libgnutls30,3.7.9-2+deb12u3,amd64,gnutls28,usr/share/doc/libgnutls30/copyright
+libgomp1,12.2.0-14,amd64,gcc-12,not observed as regular file
+libgpg-error0,1.46-1,amd64,libgpg-error,usr/share/doc/libgpg-error0/copyright
+libgraphite2-3,1.3.14-1,amd64,graphite2,usr/share/doc/libgraphite2-3/copyright
+libgsm1,1.0.22-1,amd64,libgsm,usr/share/doc/libgsm1/copyright
+libgssapi-krb5-2,1.20.1-2+deb12u2,amd64,krb5,usr/share/doc/libgssapi-krb5-2/copyright
+libharfbuzz0b,6.0.0+dfsg-3,amd64,harfbuzz,usr/share/doc/libharfbuzz0b/copyright
+libhogweed6,3.8.1-2,amd64,nettle,usr/share/doc/libhogweed6/copyright
+libhwy1,1.0.3-3+deb12u1,amd64,highway,usr/share/doc/libhwy1/copyright
+libicu72,72.1-3,amd64,icu,usr/share/doc/libicu72/copyright
+libidn2-0,2.3.3-1+b1,amd64,libidn2 (2.3.3-1),usr/share/doc/libidn2-0/copyright
+libjbig0,2.1-6.1,amd64,jbigkit,usr/share/doc/libjbig0/copyright
+libjpeg62-turbo,1:2.1.5-2,amd64,libjpeg-turbo,usr/share/doc/libjpeg62-turbo/copyright
+libjxl0.7,0.7.0-10,amd64,jpeg-xl,usr/share/doc/libjxl0.7/copyright
+libk5crypto3,1.20.1-2+deb12u2,amd64,krb5,usr/share/doc/libk5crypto3/copyright
+libkeyutils1,1.6.3-2,amd64,keyutils,usr/share/doc/libkeyutils1/copyright
+libkrb5-3,1.20.1-2+deb12u2,amd64,krb5,usr/share/doc/libkrb5-3/copyright
+libkrb5support0,1.20.1-2+deb12u2,amd64,krb5,usr/share/doc/libkrb5support0/copyright
+libksba8,1.6.3-2,amd64,libksba,usr/share/doc/libksba8/copyright
+liblcms2-2,2.14-2,amd64,lcms2,usr/share/doc/liblcms2-2/copyright
+libldap-2.5-0,2.5.13+dfsg-5,amd64,openldap,usr/share/doc/libldap-2.5-0/copyright
+liblerc4,4.0.0+ds-2,amd64,lerc,usr/share/doc/liblerc4/copyright
+libllvm15,1:15.0.6-4+b1,amd64,llvm-toolchain-15 (1:15.0.6-4),usr/share/doc/libllvm15/copyright
+liblz4-1,1.9.4-1,amd64,lz4,usr/share/doc/liblz4-1/copyright
+liblzma5,5.4.1-0.2,amd64,xz-utils,usr/share/doc/liblzma5/copyright
+libmbedcrypto7,2.28.3-1,amd64,mbedtls,usr/share/doc/libmbedcrypto7/copyright
+libmd0,1.0.4-2,amd64,libmd,usr/share/doc/libmd0/copyright
+libmfx1,22.5.4-1,amd64,intel-mediasdk,usr/share/doc/libmfx1/copyright
+libmount1,2.38.1-5+deb12u1,amd64,util-linux,usr/share/doc/libmount1/copyright
+libmp3lame0,3.100-6,amd64,lame,usr/share/doc/libmp3lame0/copyright
+libmpg123-0,1.31.2-1,amd64,mpg123,usr/share/doc/libmpg123-0/copyright
+libncursesw6,6.4-4,amd64,ncurses,not observed as regular file
+libnettle8,3.8.1-2,amd64,nettle,usr/share/doc/libnettle8/copyright
+libnghttp2-14,1.52.0-1+deb12u1,amd64,nghttp2,usr/share/doc/libnghttp2-14/copyright
+libnorm1,1.5.9+dfsg-2,amd64,norm,usr/share/doc/libnorm1/copyright
+libnpth0,1.6-3,amd64,npth,usr/share/doc/libnpth0/copyright
+libnsl2,1.3.0-2,amd64,libnsl,usr/share/doc/libnsl2/copyright
+libnuma1,2.0.16-1,amd64,numactl,usr/share/doc/libnuma1/copyright
+libogg0,1.3.5-3,amd64,libogg,usr/share/doc/libogg0/copyright
+libopenjp2-7,2.5.0-2,amd64,openjpeg2,usr/share/doc/libopenjp2-7/copyright
+libopenmpt0,0.6.9-1,amd64,libopenmpt,usr/share/doc/libopenmpt0/copyright
+libopus0,1.3.1-3,amd64,opus,usr/share/doc/libopus0/copyright
+libp11-kit0,0.24.1-2,amd64,p11-kit,usr/share/doc/libp11-kit0/copyright
+libpam-modules,1.5.2-6+deb12u1,amd64,pam,usr/share/doc/libpam-modules/copyright
+libpam-modules-bin,1.5.2-6+deb12u1,amd64,pam,usr/share/doc/libpam-modules-bin/copyright
+libpam-runtime,1.5.2-6+deb12u1,all,pam,usr/share/doc/libpam-runtime/copyright
+libpam0g,1.5.2-6+deb12u1,amd64,pam,usr/share/doc/libpam0g/copyright
+libpango-1.0-0,1.50.12+ds-1,amd64,pango1.0,usr/share/doc/libpango-1.0-0/copyright
+libpangocairo-1.0-0,1.50.12+ds-1,amd64,pango1.0,usr/share/doc/libpangocairo-1.0-0/copyright
+libpangoft2-1.0-0,1.50.12+ds-1,amd64,pango1.0,usr/share/doc/libpangoft2-1.0-0/copyright
+libpciaccess0,0.17-2,amd64,libpciaccess,usr/share/doc/libpciaccess0/copyright
+libpcre2-8-0,10.42-1,amd64,pcre2,usr/share/doc/libpcre2-8-0/copyright
+libperl5.36,5.36.0-7+deb12u1,amd64,perl,usr/share/doc/libperl5.36/copyright
+libpgm-5.3-0,5.3.128~dfsg-2,amd64,libpgm,usr/share/doc/libpgm-5.3-0/copyright
+libpixman-1-0,0.42.2-1,amd64,pixman,usr/share/doc/libpixman-1-0/copyright
+libpng16-16,1.6.39-2,amd64,libpng1.6,usr/share/doc/libpng16-16/copyright
+libpsl5,0.21.2-1,amd64,libpsl,usr/share/doc/libpsl5/copyright
+libpython3-stdlib,3.11.2-1+b1,amd64,python3-defaults (3.11.2-1),usr/share/doc/libpython3-stdlib/copyright
+libpython3.11-minimal,3.11.2-6+deb12u2,amd64,python3.11,usr/share/doc/libpython3.11-minimal/copyright
+libpython3.11-stdlib,3.11.2-6+deb12u2,amd64,python3.11,not observed as regular file
+librabbitmq4,0.11.0-1+b1,amd64,librabbitmq (0.11.0-1),usr/share/doc/librabbitmq4/copyright
+librav1e0,0.5.1-6,amd64,rust-rav1e,usr/share/doc/librav1e0/copyright
+libreadline8,8.2-1.3,amd64,readline,usr/share/doc/libreadline8/copyright
+librist4,0.2.7+dfsg-1,amd64,librist,usr/share/doc/librist4/copyright
+librsvg2-2,2.54.7+dfsg-1~deb12u1,amd64,librsvg,usr/share/doc/librsvg2-2/copyright
+librtmp1,2.4+20151223.gitfa8646d.1-2+b2,amd64,rtmpdump (2.4+20151223.gitfa8646d.1-2),usr/share/doc/librtmp1/copyright
+libsasl2-2,2.1.28+dfsg-10,amd64,cyrus-sasl2,usr/share/doc/libsasl2-2/copyright
+libsasl2-modules-db,2.1.28+dfsg-10,amd64,cyrus-sasl2,usr/share/doc/libsasl2-modules-db/copyright
+libseccomp2,2.5.4-1+deb12u1,amd64,libseccomp,usr/share/doc/libseccomp2/copyright
+libselinux1,3.4-1+b6,amd64,libselinux (3.4-1),usr/share/doc/libselinux1/copyright
+libsemanage-common,3.4-1,all,libsemanage,usr/share/doc/libsemanage-common/copyright
+libsemanage2,3.4-1+b5,amd64,libsemanage (3.4-1),usr/share/doc/libsemanage2/copyright
+libsensors-config,1:3.6.0-7.1,all,lm-sensors,usr/share/doc/libsensors-config/copyright
+libsensors5,1:3.6.0-7.1,amd64,lm-sensors,usr/share/doc/libsensors5/copyright
+libsepol2,3.4-2.1,amd64,libsepol,usr/share/doc/libsepol2/copyright
+libshine3,3.1.1-2,amd64,shine,usr/share/doc/libshine3/copyright
+libsmartcols1,2.38.1-5+deb12u1,amd64,util-linux,usr/share/doc/libsmartcols1/copyright
+libsnappy1v5,1.1.9-3,amd64,snappy,usr/share/doc/libsnappy1v5/copyright
+libsodium23,1.0.18-1,amd64,libsodium,usr/share/doc/libsodium23/copyright
+libsoxr0,0.1.3-4,amd64,libsoxr,usr/share/doc/libsoxr0/copyright
+libspeex1,1.2.1-2,amd64,speex,usr/share/doc/libspeex1/copyright
+libsqlite3-0,3.40.1-2,amd64,sqlite3,usr/share/doc/libsqlite3-0/copyright
+libsrt1.5-gnutls,1.5.1-1,amd64,srt,usr/share/doc/libsrt1.5-gnutls/copyright
+libss2,1.47.0-2,amd64,e2fsprogs,usr/share/doc/libss2/copyright
+libssh-gcrypt-4,0.10.6-0+deb12u1,amd64,libssh,usr/share/doc/libssh-gcrypt-4/copyright
+libssh2-1,1.10.0-3+b1,amd64,libssh2 (1.10.0-3),usr/share/doc/libssh2-1/copyright
+libssl3,3.0.13-1~deb12u1,amd64,openssl,usr/share/doc/libssl3/copyright
+libstdc++6,12.2.0-14,amd64,gcc-12,not observed as regular file
+libsvtav1enc1,1.4.1+dfsg-1,amd64,svt-av1,usr/share/doc/libsvtav1enc1/copyright
+libswresample4,7:5.1.5-0+deb12u1,amd64,ffmpeg,usr/share/doc/libswresample4/copyright
+libswscale6,7:5.1.5-0+deb12u1,amd64,ffmpeg,usr/share/doc/libswscale6/copyright
+libsystemd0,252.26-1~deb12u2,amd64,systemd,usr/share/doc/libsystemd0/copyright
+libtasn1-6,4.19.0-2,amd64,,usr/share/doc/libtasn1-6/copyright
+libthai-data,0.1.29-1,all,libthai,usr/share/doc/libthai-data/copyright
+libthai0,0.1.29-1,amd64,libthai,usr/share/doc/libthai0/copyright
+libtheora0,1.1.1+dfsg.1-16.1+b1,amd64,libtheora (1.1.1+dfsg.1-16.1),usr/share/doc/libtheora0/copyright
+libtiff6,4.5.0-6+deb12u1,amd64,tiff,usr/share/doc/libtiff6/copyright
+libtinfo6,6.4-4,amd64,ncurses,usr/share/doc/libtinfo6/copyright
+libtirpc-common,1.3.3+ds-1,all,libtirpc,usr/share/doc/libtirpc-common/copyright
+libtirpc3,1.3.3+ds-1,amd64,libtirpc,usr/share/doc/libtirpc3/copyright
+libtwolame0,0.4.0-2,amd64,twolame,usr/share/doc/libtwolame0/copyright
+libudev1,252.26-1~deb12u2,amd64,systemd,usr/share/doc/libudev1/copyright
+libudfread0,1.1.2-1,amd64,libudfread,usr/share/doc/libudfread0/copyright
+libunistring2,1.0-2,amd64,libunistring,usr/share/doc/libunistring2/copyright
+libusb-1.0-0,2:1.0.26-1,amd64,libusb-1.0,usr/share/doc/libusb-1.0-0/copyright
+libuuid1,2.38.1-5+deb12u1,amd64,util-linux,usr/share/doc/libuuid1/copyright
+libva-drm2,2.17.0-1,amd64,libva,usr/share/doc/libva-drm2/copyright
+libva-x11-2,2.17.0-1,amd64,libva,usr/share/doc/libva-x11-2/copyright
+libva2,2.17.0-1,amd64,libva,usr/share/doc/libva2/copyright
+libvdpau1,1.5-2,amd64,libvdpau,usr/share/doc/libvdpau1/copyright
+libvorbis0a,1.3.7-1,amd64,libvorbis,usr/share/doc/libvorbis0a/copyright
+libvorbisenc2,1.3.7-1,amd64,libvorbis,usr/share/doc/libvorbisenc2/copyright
+libvorbisfile3,1.3.7-1,amd64,libvorbis,usr/share/doc/libvorbisfile3/copyright
+libvpx7,1.12.0-1+deb12u3,amd64,libvpx,usr/share/doc/libvpx7/copyright
+libwebp7,1.2.4-0.2+deb12u1,amd64,libwebp,usr/share/doc/libwebp7/copyright
+libwebpmux3,1.2.4-0.2+deb12u1,amd64,libwebp,usr/share/doc/libwebpmux3/copyright
+libx11-6,2:1.8.4-2+deb12u2,amd64,libx11,usr/share/doc/libx11-6/copyright
+libx11-data,2:1.8.4-2+deb12u2,all,libx11,usr/share/doc/libx11-data/copyright
+libx11-xcb1,2:1.8.4-2+deb12u2,amd64,libx11,usr/share/doc/libx11-xcb1/copyright
+libx264-164,2:0.164.3095+gitbaee400-3,amd64,x264,usr/share/doc/libx264-164/copyright
+libx265-199,3.5-2+b1,amd64,x265 (3.5-2),usr/share/doc/libx265-199/copyright
+libxau6,1:1.0.9-1,amd64,libxau,usr/share/doc/libxau6/copyright
+libxcb-dri2-0,1.15-1,amd64,libxcb,usr/share/doc/libxcb-dri2-0/copyright
+libxcb-dri3-0,1.15-1,amd64,libxcb,usr/share/doc/libxcb-dri3-0/copyright
+libxcb-glx0,1.15-1,amd64,libxcb,usr/share/doc/libxcb-glx0/copyright
+libxcb-present0,1.15-1,amd64,libxcb,usr/share/doc/libxcb-present0/copyright
+libxcb-randr0,1.15-1,amd64,libxcb,usr/share/doc/libxcb-randr0/copyright
+libxcb-render0,1.15-1,amd64,libxcb,usr/share/doc/libxcb-render0/copyright
+libxcb-shm0,1.15-1,amd64,libxcb,usr/share/doc/libxcb-shm0/copyright
+libxcb-sync1,1.15-1,amd64,libxcb,usr/share/doc/libxcb-sync1/copyright
+libxcb-xfixes0,1.15-1,amd64,libxcb,usr/share/doc/libxcb-xfixes0/copyright
+libxcb1,1.15-1,amd64,libxcb,usr/share/doc/libxcb1/copyright
+libxdmcp6,1:1.1.2-3,amd64,libxdmcp,usr/share/doc/libxdmcp6/copyright
+libxext6,2:1.3.4-1+b1,amd64,libxext (2:1.3.4-1),usr/share/doc/libxext6/copyright
+libxfixes3,1:6.0.0-2,amd64,libxfixes,usr/share/doc/libxfixes3/copyright
+libxml2,2.9.14+dfsg-1.3~deb12u1,amd64,,usr/share/doc/libxml2/copyright
+libxrender1,1:0.9.10-1.1,amd64,libxrender,usr/share/doc/libxrender1/copyright
+libxshmfence1,1.3-1,amd64,libxshmfence,usr/share/doc/libxshmfence1/copyright
+libxvidcore4,2:1.3.7-1,amd64,xvidcore,usr/share/doc/libxvidcore4/copyright
+libxxf86vm1,1:1.1.4-1+b2,amd64,libxxf86vm (1:1.1.4-1),usr/share/doc/libxxf86vm1/copyright
+libxxhash0,0.8.1-1,amd64,xxhash,usr/share/doc/libxxhash0/copyright
+libz3-4,4.8.12-3.1,amd64,z3,usr/share/doc/libz3-4/copyright
+libzmq5,4.3.4-6,amd64,zeromq3,usr/share/doc/libzmq5/copyright
+libzstd1,1.5.4+dfsg2-5,amd64,libzstd,usr/share/doc/libzstd1/copyright
+libzvbi-common,0.2.41-1,all,zvbi,usr/share/doc/libzvbi-common/copyright
+libzvbi0,0.2.41-1,amd64,zvbi,usr/share/doc/libzvbi0/copyright
+login,1:4.13+dfsg1-1+b1,amd64,shadow (1:4.13+dfsg1-1),usr/share/doc/login/copyright
+logsave,1.47.0-2,amd64,e2fsprogs,usr/share/doc/logsave/copyright
+mawk,1.3.4.20200120-3.1,amd64,,usr/share/doc/mawk/copyright
+media-types,10.0.0,all,,usr/share/doc/media-types/copyright
+mount,2.38.1-5+deb12u1,amd64,util-linux,usr/share/doc/mount/copyright
+ncurses-base,6.4-4,all,ncurses,usr/share/doc/ncurses-base/copyright
+ncurses-bin,6.4-4,amd64,ncurses,usr/share/doc/ncurses-bin/copyright
+ocl-icd-libopencl1,2.3.1-1,amd64,ocl-icd,usr/share/doc/ocl-icd-libopencl1/copyright
+openssl,3.0.13-1~deb12u1,amd64,,usr/share/doc/openssl/copyright
+passwd,1:4.13+dfsg1-1+b1,amd64,shadow (1:4.13+dfsg1-1),usr/share/doc/passwd/copyright
+perl,5.36.0-7+deb12u1,amd64,,usr/share/doc/perl/copyright
+perl-base,5.36.0-7+deb12u1,amd64,perl,usr/share/doc/perl-base/copyright
+perl-modules-5.36,5.36.0-7+deb12u1,all,perl,usr/share/doc/perl-modules-5.36/copyright
+pinentry-curses,1.2.1-1,amd64,pinentry,usr/share/doc/pinentry-curses/copyright
+python3,3.11.2-1+b1,amd64,python3-defaults (3.11.2-1),usr/share/doc/python3/copyright
+python3-distutils,3.11.2-3,all,python3-stdlib-extensions,usr/share/doc/python3-distutils/copyright
+python3-lib2to3,3.11.2-3,all,python3-stdlib-extensions,usr/share/doc/python3-lib2to3/copyright
+python3-minimal,3.11.2-1+b1,amd64,python3-defaults (3.11.2-1),usr/share/doc/python3-minimal/copyright
+python3-pip,23.0.1+dfsg-1,all,python-pip,usr/share/doc/python3-pip/copyright
+python3-pkg-resources,66.1.1-1,all,setuptools,usr/share/doc/python3-pkg-resources/copyright
+python3-setuptools,66.1.1-1,all,setuptools,usr/share/doc/python3-setuptools/copyright
+python3-wheel,0.38.4-2,all,wheel,usr/share/doc/python3-wheel/copyright
+python3.11,3.11.2-6+deb12u2,amd64,,usr/share/doc/python3.11/copyright
+python3.11-minimal,3.11.2-6+deb12u2,amd64,python3.11,usr/share/doc/python3.11-minimal/copyright
+readline-common,8.2-1.3,all,readline,usr/share/doc/readline-common/copyright
+sed,4.9-1,amd64,,usr/share/doc/sed/copyright
+shared-mime-info,2.2-1,amd64,,usr/share/doc/shared-mime-info/copyright
+sysvinit-utils,3.06-4,amd64,sysvinit,usr/share/doc/sysvinit-utils/copyright
+tar,1.34+dfsg-1.2+deb12u1,amd64,,usr/share/doc/tar/copyright
+tzdata,2024a-0+deb12u1,all,,usr/share/doc/tzdata/copyright
+unzip,6.0-28,amd64,,usr/share/doc/unzip/copyright
+usr-is-merged,37~deb12u1,all,usrmerge,usr/share/doc/usr-is-merged/copyright
+util-linux,2.38.1-5+deb12u1,amd64,,usr/share/doc/util-linux/copyright
+util-linux-extra,2.38.1-5+deb12u1,amd64,util-linux,usr/share/doc/util-linux-extra/copyright
+wget,1.21.3-1+b2,amd64,wget (1.21.3-1),usr/share/doc/wget/copyright
+zlib1g,1:1.2.13.dfsg-1,amd64,zlib,usr/share/doc/zlib1g/copyright
