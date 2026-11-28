@@ -579,6 +579,9 @@ class FaceDebugStore:
                         "sface_sample_id",
                         "sface_sample_index",
                         "sface_samples_total",
+                        "negative_similarity",
+                        "negative_threshold",
+                        "ambiguity_reason",
                         "match_inference_ms",
                     )
                     if match_info.get(key) is not None

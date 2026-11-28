@@ -73,7 +73,10 @@ class FaceConfig(BaseSettings):
     enabled: bool = True
     diagnostics_enabled: bool = True
     illumination_compensation: bool = False
-    illumination_mode: Literal["legacy", "off", "gamma", "clahe", "gamma_clahe"] = "legacy"
+    illumination_mode: Literal[
+        "legacy", "off", "gamma", "clahe", "gamma_clahe", "adaptive_gamma",
+        "denoise_gamma", "shadows_highlights", "retinex", "multiscale_retinex",
+    ] = "legacy"
     illumination_threshold: int = Field(60, ge=0, le=255)
     illumination_gamma: float = Field(0.45, ge=0.3, le=0.9)
     max_match_faces: int = Field(3, ge=1, le=5)

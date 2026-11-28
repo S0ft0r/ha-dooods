@@ -47,6 +47,7 @@ from face_gallery import (
 )
 from face_analyzer import FaceEmbeddingError
 from face_settings import FaceSettingsError
+from face_stub_i18n import localize_stub
 from face_debug_store import (
     FaceDebugNotFoundError,
     FaceDebugStoreError,
@@ -602,7 +603,7 @@ class API():
             )
             if not self.face_enabled and is_face_page and request.method in {"GET", "HEAD"}:
                 return HTMLResponse(
-                    content=_FACE_DISABLED_PAGE,
+                    content=localize_stub(_FACE_DISABLED_PAGE, request.headers.get("accept-language", "")),
                     headers={
                         "Cache-Control": "no-store, must-revalidate",
                         "X-Content-Type-Options": "nosniff",
@@ -625,10 +626,13 @@ class API():
                     # Show an actionable but non-sensitive page to authenticated
                     # Ingress users while the Supervisor check is unavailable.
                     if is_face_page and identity and request.method in {"GET", "HEAD"}:
-                        return HTMLResponse(
-                            content="<!doctype html><html lang='ru'><meta charset='utf-8'><title>Лица недоступны</title>"
+                        unavailable_page = (
+                            "<!doctype html><html lang='ru'><meta charset='utf-8'><title>Лица недоступны</title>"
                             "<body><h1>Лица временно недоступны</h1><p>Проверьте API-ключ и Supervisor "
-                            "версии 2026.10.2 или новее. После проверки обновите страницу.</p></body></html>",
+                            "версии 2026.10.2 или новее. После проверки обновите страницу.</p></body></html>"
+                        )
+                        return HTMLResponse(
+                            content=localize_stub(unavailable_page, request.headers.get("accept-language", "")),
                             status_code=503,
                             headers={"Cache-Control": "no-store"},
                         )
@@ -651,7 +655,7 @@ class API():
                 if is_face_page and not self.face_diagnostics_enabled and request.method in {"GET", "HEAD"}:
                     page = await run_gallery_operation(self._face_summary_html)
                     return HTMLResponse(
-                        content=page,
+                        content=localize_stub(page, request.headers.get("accept-language", "")),
                         headers={
                             "Cache-Control": "no-store, must-revalidate",
                             "X-Content-Type-Options": "nosniff",
@@ -681,7 +685,7 @@ class API():
                 path == "/faces"
                 or path.startswith("/faces/")
                 or path.endswith(".html")
-                or path in {"/", "/index.html"}
+                or path in {"/", "/index.html", "/i18n.js"}
             ):
                 # HTML-страницы не кэшируем: после обновления App браузер и
                 # Ingress иначе продолжают отдавать старую копию faces.html.
@@ -1121,12 +1125,15 @@ class API():
             )
 
         @self.api.post("/faces/debug/captures/{capture_id}/faces/{face_index}/enroll")
-        async def enroll_face_from_capture(
-            capture_id: str,
-            face_index: int,
-            request: Request,
-        ):
-            """Сохранить embedding из выбранного кадра только после ручного подтверждения."""
+        async def enroll_face_from_capture(capture_id: str, face_index: int, request: Request):
+            return await store_face_from_capture(capture_id, face_index, request, "positive")
+
+        @self.api.post("/faces/debug/captures/{capture_id}/faces/{face_index}/exclude")
+        async def exclude_face_from_capture(capture_id: str, face_index: int, request: Request):
+            return await store_face_from_capture(capture_id, face_index, request, "negative")
+
+        async def store_face_from_capture(capture_id: str, face_index: int, request: Request, kind: str):
+            """Store a manually confirmed positive or negative embedding from a retained frame."""
             require_face_debug_enabled()
             require_face_gallery_enabled()
             payload = await read_limited_json(request, _MAX_FACE_JSON_REQUEST_BYTES)
@@ -1149,6 +1156,25 @@ class API():
                 faces = capture.get("faces", [])
                 if not 0 <= face_index < len(faces):
                     raise FaceDebugNotFoundError("Face crop not found")
+                if kind == "negative":
+                    candidates = capture.get("matches") or []
+                    if not isinstance(candidates, list):
+                        candidates = []
+                    primary = capture.get("match")
+                    if isinstance(primary, dict):
+                        candidates = [*candidates, primary]
+                    if not any(
+                        isinstance(match, dict)
+                        and match.get("person_id") == payload.get("person_id")
+                        and match.get("state") in ("matched", "ambiguous")
+                        and (match.get("face_index") == face_index or (
+                            "face_index" not in match
+                            and len(faces) == 1
+                            and capture.get("faces_detected") == 1
+                        ))
+                        for match in candidates
+                    ):
+                        raise HTTPException(status_code=409, detail="Selected face is not associated with this person in the retained result.")
                 jpeg_bytes = await run_debug_operation(
                     self.face_debug_store.get_capture_frame,
                     capture_id,
@@ -1157,6 +1183,7 @@ class API():
                     self.face_analyzer.embedding_from_capture,
                     jpeg_bytes,
                     expected_bbox=faces[face_index]["bbox"],
+                    apply_illumination=kind == "negative",
                 )
             except FaceDebugNotFoundError as err:
                 raise HTTPException(
@@ -1194,6 +1221,7 @@ class API():
                     manual_confirmation=True,
                     capture_id=capture_id,
                     face_index=face_index,
+                    kind=kind,
                 )
             except FaceGalleryNotFoundError as err:
                 raise HTTPException(
@@ -1427,6 +1455,7 @@ class API():
                     "confirmed_at": sample.get("confirmed_at"),
                     "model_id": sample.get("model_id"),
                     "model_version": sample.get("model_version"),
+                    "kind": sample.get("kind", "positive"),
                     "has_image": has_image,
                 })
             return samples

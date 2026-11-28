@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
 _BACKUP_FORMAT = "dooods2f_face_gallery"
 _MAX_FILE_BYTES = 16 * 1024 * 1024
 _MAX_PEOPLE = 256
@@ -44,6 +44,7 @@ _SAMPLE_FIELDS = {
     "enrollment_method",
     "capture_id",
     "face_index",
+    "kind",
 }
 
 
@@ -169,6 +170,7 @@ class FaceSample:
     enrollment_method: str = "manual"
     capture_id: str | None = None
     face_index: int | None = None
+    kind: str = "positive"
 
     def summary(self) -> dict[str, Any]:
         """Метаданные образца без раскрытия самого biometric embedding."""
@@ -179,6 +181,7 @@ class FaceSample:
             "embedding_dimension": len(self.embedding),
             "confirmed_at": self.confirmed_at,
             "enrollment_method": self.enrollment_method,
+            "kind": self.kind,
             "capture_id": self.capture_id,
             "face_index": self.face_index,
         }
@@ -192,6 +195,7 @@ class FaceSample:
             "embedding": list(self.embedding),
             "confirmed_at": self.confirmed_at,
             "enrollment_method": self.enrollment_method,
+            "kind": self.kind,
         }
         if self.capture_id is not None:
             data["capture_id"] = self.capture_id
@@ -216,7 +220,8 @@ class FacePerson:
             "name": self.name,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
-            "sample_count": len(self.samples),
+            "sample_count": sum(sample.kind == "positive" for sample in self.samples),
+            "negative_sample_count": sum(sample.kind == "negative" for sample in self.samples),
         }
 
     def detail(self) -> dict[str, Any]:
@@ -237,10 +242,18 @@ class FacePerson:
         }
 
 
-def _sample_from_dict(value: Any) -> FaceSample:
+def _sample_from_dict(value: Any, schema_version: int) -> FaceSample:
     if not isinstance(value, Mapping):
         raise FaceGalleryValidationError("Образец должен быть JSON-объектом")
     _reject_unknown_fields(value, _SAMPLE_FIELDS, "образца")
+    if schema_version == 1:
+        if "kind" in value:
+            raise FaceGalleryValidationError("Unexpected sample kind in version 1")
+        kind = "positive"
+    else:
+        kind = value.get("kind")
+        if not isinstance(kind, str) or kind not in {"positive", "negative"}:
+            raise FaceGalleryValidationError("Invalid sample kind")
     sample_id = _validate_id(value.get("id"), "ID образца")
     model_id = _validate_model_token(value.get("model_id"), "model_id")
     model_version = _validate_model_token(value.get("model_version"), "model_version")
@@ -266,10 +279,11 @@ def _sample_from_dict(value: Any) -> FaceSample:
         confirmed_at=confirmed_at,
         capture_id=capture_id,
         face_index=face_index,
+        kind=kind,
     )
 
 
-def _person_from_dict(value: Any) -> FacePerson:
+def _person_from_dict(value: Any, schema_version: int) -> FacePerson:
     if not isinstance(value, Mapping):
         raise FaceGalleryValidationError("Человек должен быть JSON-объектом")
     _reject_unknown_fields(value, _PERSON_FIELDS, "человека")
@@ -293,7 +307,7 @@ def _person_from_dict(value: Any) -> FacePerson:
     samples: list[FaceSample] = []
     seen_sample_ids: set[str] = set()
     for raw_sample in raw_samples:
-        sample = _sample_from_dict(raw_sample)
+        sample = _sample_from_dict(raw_sample, schema_version)
         if sample.id in seen_sample_ids:
             raise FaceGalleryValidationError(
                 f"ID образца {sample.id} повторяется у одного человека"
@@ -324,7 +338,7 @@ class FaceGalleryStore:
         self._people = self._read_file()
 
     @staticmethod
-    def _validate_people(raw_people: Any) -> dict[str, FacePerson]:
+    def _validate_people(raw_people: Any, schema_version: int) -> dict[str, FacePerson]:
         if not isinstance(raw_people, list):
             raise FaceGalleryValidationError("people в галерее должны быть списком")
         if len(raw_people) > _MAX_PEOPLE:
@@ -335,7 +349,7 @@ class FaceGalleryStore:
         people: dict[str, FacePerson] = {}
         total_samples = 0
         for raw_person in raw_people:
-            person = _person_from_dict(raw_person)
+            person = _person_from_dict(raw_person, schema_version)
             if person.id in people:
                 raise FaceGalleryValidationError(
                     f"ID человека {person.id} повторяется"
@@ -368,12 +382,12 @@ class FaceGalleryStore:
         if not isinstance(payload, Mapping) or set(payload) != _STORE_FIELDS:
             raise FaceGalleryStoreError("Неверная структура файла галереи")
         schema_version = payload.get("schema_version")
-        if type(schema_version) is not int or schema_version != _SCHEMA_VERSION:
+        if type(schema_version) is not int or schema_version not in (1, _SCHEMA_VERSION):
             raise FaceGalleryStoreError(
                 f"Неподдерживаемая версия файла галереи: {schema_version}"
             )
         try:
-            return self._validate_people(payload.get("people"))
+            return self._validate_people(payload.get("people"), schema_version)
         except FaceGalleryValidationError as err:
             raise FaceGalleryStoreError(
                 f"Некорректный файл галереи: {err}"
@@ -450,7 +464,13 @@ class FaceGalleryStore:
                             "embedding": list(sample.embedding),
                             "confirmed_at": sample.confirmed_at,
                         }
-                        for sample in person.samples
+                        for sample in person.samples if sample.kind == "positive"
+                    ],
+                    "negative_samples": [
+                        {"id": sample.id, "model_id": sample.model_id,
+                         "model_version": sample.model_version,
+                         "embedding": list(sample.embedding)}
+                        for sample in person.samples if sample.kind == "negative"
                     ],
                 }
                 for person in self._people.values()
@@ -474,7 +494,7 @@ class FaceGalleryStore:
             if person is None:
                 return None
             for sample in person.samples:
-                if sample.capture_id is not None and sample.face_index is not None:
+                if sample.kind == "positive" and sample.capture_id is not None and sample.face_index is not None:
                     return {
                         "capture_id": sample.capture_id,
                         "face_index": sample.face_index,
@@ -516,7 +536,7 @@ class FaceGalleryStore:
             person = self._people.get(person_id)
             if person is None:
                 return None
-            sample_ids = [sample.id for sample in person.samples]
+            sample_ids = [sample.id for sample in person.samples if sample.kind == "positive"]
         for sample_id in sample_ids:
             path = self._person_face_image_path(person_id, sample_id)
             try:
@@ -647,9 +667,12 @@ class FaceGalleryStore:
         manual_confirmation: Any,
         capture_id: Any = None,
         face_index: Any = None,
+        kind: str = "positive",
     ) -> dict[str, Any]:
         """Сохранить embedding только при явном подтверждении администратора."""
         person_id = _validate_id(person_id, "ID человека")
+        if not isinstance(kind, str) or kind not in {"positive", "negative"}:
+            raise FaceGalleryValidationError("Invalid sample kind")
         if manual_confirmation is not True:
             raise FaceGalleryValidationError(
                 "Для добавления образца требуется manual_confirmation=true"
@@ -687,6 +710,7 @@ class FaceGalleryStore:
                 confirmed_at=_utc_now(),
                 capture_id=capture_id,
                 face_index=face_index,
+                kind=kind,
             )
             updated_person = replace(
                 person,
@@ -823,13 +847,13 @@ class FaceGalleryStore:
         if backup.get("format") != _BACKUP_FORMAT:
             raise FaceGalleryValidationError("Неизвестный формат резервной копии")
         schema_version = backup.get("schema_version")
-        if type(schema_version) is not int or schema_version != _SCHEMA_VERSION:
+        if type(schema_version) is not int or schema_version not in (1, _SCHEMA_VERSION):
             raise FaceGalleryValidationError(
                 f"Неподдерживаемая версия резервной копии: {schema_version}"
             )
         _validate_timestamp(backup.get("exported_at"), "экспорта")
         try:
-            replacement = self._validate_people(backup.get("people"))
+            replacement = self._validate_people(backup.get("people"), schema_version)
         except FaceGalleryValidationError:
             raise
 

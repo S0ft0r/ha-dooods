@@ -2,7 +2,7 @@
 
 English | [Русский](README.md)
 
-Integration: **0.1.31** · stable App: **0.1.38.2**.
+Integration: **0.1.31** · stable App: **0.1.39**.
 
 The repository contains two components, both installed from the same address:
 

@@ -61,7 +61,10 @@ def compensate_face_illumination(
         raise ValueError("Face crop is too small")
 
     threshold, gamma = validate_parameters(threshold, gamma)
-    if mode not in {"gamma", "clahe", "gamma_clahe"}:
+    if mode not in {
+        "gamma", "clahe", "gamma_clahe", "adaptive_gamma", "denoise_gamma",
+        "shadows_highlights", "retinex", "multiscale_retinex",
+    }:
         raise ValueError("Invalid illumination mode")
     lab = cv2.cvtColor(image, cv2.COLOR_BGR2LAB)
     lightness, a_channel, b_channel = cv2.split(lab)
@@ -70,10 +73,41 @@ def compensate_face_illumination(
     if mode == "gamma":
         smoothed = cv2.bilateralFilter(lightness, 7, 25, 25)
         corrected = cv2.LUT(smoothed, _gamma_lut(gamma))
-    else:
-        # Experimental local contrast: same bounded parameters as the preview.
+    elif mode in {"clahe", "gamma_clahe"}:
+        # Keep existing modes bit-for-bit compatible.
         source = cv2.LUT(lightness, _gamma_lut(gamma)) if mode == "gamma_clahe" else lightness
         corrected = cv2.createCLAHE(clipLimit=1.5, tileGridSize=(4, 4)).apply(source)
+    elif mode == "adaptive_gamma":
+        median = max(1.0, float(np.median(lightness))) / 255.0
+        adaptive_gamma = max(
+            0.3, min(0.9, math.log(100.0 / 255.0) / math.log(median))
+        )
+        corrected = cv2.LUT(lightness, _gamma_lut(round(adaptive_gamma, 3)))
+    elif mode == "denoise_gamma":
+        smoothed = cv2.fastNlMeansDenoising(lightness, None, 4, 7, 21)
+        corrected = cv2.LUT(smoothed, _gamma_lut(gamma))
+    elif mode == "shadows_highlights":
+        # A bounded luminance lift, weighted by local luminance so bright
+        # regions are preserved rather than boosted along with the shadows.
+        luminance = lightness.astype(np.float32) / 255.0
+        local = cv2.GaussianBlur(luminance, (0, 0), 8.0)
+        weight = np.clip((0.6 - local) / 0.6, 0.0, 1.0)
+        lifted = np.power(luminance, gamma)
+        result = (luminance + weight * (lifted - luminance)) * 255.0
+        corrected = np.clip(result, 0, 255).astype(np.uint8)
+    else:
+        # Single- or multi-scale logarithmic Retinex, blended conservatively
+        # with gamma. The bounded blend avoids per-image min/max stretching.
+        values = lightness.astype(np.float32) + 1.0
+        scales = (12.0,) if mode == "retinex" else (4.0, 12.0, 32.0)
+        logs = np.zeros_like(values)
+        for sigma in scales:
+            illumination = cv2.GaussianBlur(values, (0, 0), sigma)
+            logs += np.log(values) - np.log(np.maximum(illumination, 1.0))
+        logs /= len(scales)
+        local_contrast = np.clip(logs * 35.0, -35.0, 35.0)
+        base = cv2.LUT(lightness, _gamma_lut(gamma)).astype(np.float32)
+        corrected = np.clip(base + local_contrast, 0, 255).astype(np.uint8)
     return cv2.cvtColor(
         cv2.merge((corrected, a_channel, b_channel)), cv2.COLOR_LAB2BGR
     )

@@ -1,3 +1,30 @@
+## 0.1.39
+
+### Русский
+
+- Добавлен выбор русского или английского интерфейса по языку браузера. Язык в Ingress может отличаться от языка, выбранного в Home Assistant.
+- Добавлены черновые английские переводы документации; они не прошли полной вычитки. Отдельные сообщения API могут оставаться на русском.
+- Добавлены вручную подтверждаемые исключения ложных совпадений для конкретного человека. При сходстве с отрицательным образцом не ниже общего порога SFace результат становится неоднозначным, без автоматического назначения другого человека.
+- В диагностике отображается причина конфликта. Исключениями можно управлять вместе с образцами галереи. Исторические результаты автоматически не изменяются; кадры-кандидаты можно перепроверить вручную.
+- Формат галереи и резервной копии обновлён до схемы 2: поддерживается импорт схемы 1, старые версии App не читают схему 2. Перед обновлением сохраните отдельную копию для отката.
+- Восстановлена зелёная и жёлтая рамка карточек кадров по результату распознавания.
+- Исключения и новые режимы осветления экспериментальны и требуют проверки на реальных кадрах. Общий порог может привести к дополнительным неоднозначным результатам.
+
+### English
+
+- Selects the Russian or English interface based on the browser language. The Ingress language may differ from the language selected in Home Assistant.
+- Added draft English documentation; it has not been fully reviewed. Some API messages may still appear in Russian.
+- Added manually confirmed false-match exclusions for individual people. If similarity to a negative sample reaches the shared SFace threshold, the result becomes ambiguous; no other person is assigned automatically.
+- Diagnostics show the reason for a conflict. Negative samples can be managed alongside gallery samples. Historical results do not change automatically; candidate frames can be rechecked manually.
+- The gallery and backup format has been upgraded to schema version 2. Version 1 backups can be imported, but older App versions cannot read version 2. Keep a separate backup for rollback before updating.
+- Restored green and yellow borders on candidate-frame cards based on recognition results.
+- Exclusions and the new illumination modes are experimental and must be checked against real frames. The shared threshold may cause additional ambiguous results.
+
+## 0.1.38.3
+
+- Добавлены экспериментальные режимы компенсации освещения: адаптивная гамма, шумоподавление с гаммой, коррекция теней, одно- и многомасштабный Retinex с гаммой.
+- Прежние режимы и настройки по умолчанию сохранены. При регистрации образца компенсация по-прежнему не применяется; новые режимы требуют проверки на реальных кадрах и эталонах и могут влиять на точность и нагрузку CPU.
+
 ## 0.1.38.2
 
 - Оформление раскрывающегося блока регистрации приведено к стилю технических подробностей.

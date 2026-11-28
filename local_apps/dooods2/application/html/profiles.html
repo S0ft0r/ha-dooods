@@ -1,10 +1,11 @@
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DOOODS2 — профили зон</title>
-  <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title data-i18n="ui_c312a8d9cf991d">DOOODS2 — профили зон</title>
+<style>
     :root {
       color-scheme: light;
       --ink: #17232f;
@@ -125,122 +126,119 @@
       .label-row { grid-template-columns: minmax(0, 1fr) 72px 2.2rem; }
     }
   </style>
+<script src="./i18n.js"></script>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>DOOODS2F</h1>
-      <div class="sub">Редактор профилей и полигональных зон</div>
-    </div>
-    <div class="header-actions">
-      <div id="capability-status" class="sub" aria-live="polite">Проверка API…</div>
-      <a href="./index.html">Классический интерфейс DOOODS2F</a>
-    </div>
-  </header>
-
-  <main>
-    <section id="editor-handoff" class="warning hidden" aria-live="polite">
-      <div>
-        <strong>Редактор открыт из панели DOOODS Home Assistant.</strong>
-        <div id="editor-handoff-message">После сохранения профиль автоматически назначится выбранной камере.</div>
-      </div>
-      <button id="return-to-dooods-panel" type="button">Отменить изменения</button>
-    </section>
-    <div class="top-grid">
-      <section class="panel profile-panel" aria-labelledby="profile-heading">
-        <h2 id="profile-heading">Профиль</h2>
-        <label for="profile-select">Сохранённые профили</label>
-        <div class="row">
-          <select id="profile-select" class="grow" aria-label="Выбрать профиль">
-            <option value="">— выберите профиль —</option>
-          </select>
-          <button id="reload-button" type="button" title="Обновить список">↻</button>
-        </div>
-        <div class="actions">
-          <button id="new-profile-button" type="button">Новый профиль</button>
-          <button id="save-profile-button" class="primary" type="button" disabled>Сохранить</button>
-          <button id="delete-profile-button" class="danger" type="button" disabled>Удалить</button>
-        </div>
-        <label for="profile-name">Название профиля</label>
-        <input id="profile-name" type="text" maxlength="128" placeholder="Например, Подъезд">
-        <p class="tool-note">Профиль содержит упорядоченные зоны. Их порядок задаёт приоритет при совпадении детекции.</p>
-        <div id="profile-status" class="status" role="status" aria-live="polite"></div>
-      </section>
-
-      <section class="panel zone-panel" aria-labelledby="zones-heading">
-        <h2 id="zones-heading">Зоны профиля</h2>
-        <div id="zone-list" class="zone-list" aria-live="polite"></div>
-        <div class="actions">
-          <button id="add-zone-button" type="button" disabled>Добавить зону</button>
-          <button id="remove-zone-button" class="danger" type="button" disabled>Удалить выбранную</button>
-          <button id="move-zone-up-button" type="button" disabled title="Повысить приоритет">↑</button>
-          <button id="move-zone-down-button" type="button" disabled title="Понизить приоритет">↓</button>
-        </div>
-        <p class="tool-note">Первая зона в списке имеет наивысший приоритет. Если её фильтры не подходят, проверяется следующая.</p>
-      </section>
-    </div>
-
-    <div class="editor-grid">
-      <section class="panel stage-wrap" aria-labelledby="preview-heading">
-        <h2 id="preview-heading">Предпросмотр и полигон</h2>
-        <label for="camera-preview-select">Временные кадры камер</label>
-        <div class="row">
-          <select id="camera-preview-select" class="grow" aria-label="Выбрать временный кадр камеры" disabled>
-            <option value="">Подключение к API…</option>
-          </select>
-          <button id="refresh-camera-preview-button" type="button" title="Обновить список кадров" disabled>↻</button>
-        </div>
-        <div class="row" style="margin-top:.45rem">
-          <button id="clear-profile-camera-button" type="button" disabled>Снять привязку профиля</button>
-          <div id="profile-camera-status" class="muted" aria-live="polite">При сохранении профиля выбранный источник будет запомнен только для предпросмотра.</div>
-        </div>
-        <div id="source-preview-status" class="muted" aria-live="polite"></div>
-        <div id="stage" class="stage">
-          <div id="empty-stage">Выберите временный кадр камеры или загрузите локальное изображение. Кадры камеры хранятся на сервере только в оперативной памяти и не добавляются в профиль.</div>
-          <img id="preview-image" alt="Временный кадр для редактирования зон">
-          <svg id="overlay" viewBox="0 0 1000 562" role="img" aria-label="Полигоны зон профиля"></svg>
-        </div>
-        <div class="file-row">
-          <label for="image-file" style="margin:0">Локальный кадр:</label>
-          <input id="image-file" type="file" accept="image/*">
-          <button id="clear-image-button" type="button">Убрать кадр</button>
-        </div>
-        <div class="actions">
-          <button id="add-vertex-button" type="button" aria-pressed="false" disabled>Добавить вершину</button>
-          <button id="remove-vertex-button" type="button" disabled>Удалить выбранную вершину</button>
-        </div>
-        <p class="tool-note">Перетаскивайте белые точки выбранной зоны. Нажмите «Добавить вершину»: точки получат номера, а на сторонах появятся маркеры «+». Нажмите маркер на нужной стороне — новая вершина встанет между её концами; затем её можно перетащить. Кадр камеры хранится на сервере только в RAM и не сохраняется в профиль; локальная подложка остаётся только в браузере.</p>
-      </section>
-
-      <section class="panel" aria-labelledby="zone-settings-heading">
-        <h2 id="zone-settings-heading">Настройки выбранной зоны</h2>
-        <p id="no-zone-message" class="muted">Сначала выберите или добавьте зону.</p>
-        <div id="zone-settings" class="hidden">
-          <label for="zone-name">Название зоны</label>
-          <input id="zone-name" type="text" maxlength="128">
-          <label for="covers-select">Правило попадания</label>
-          <select id="covers-select">
-            <option value="false">Любое пересечение (covers=false)</option>
-            <option value="true">Вся рамка внутри (covers=true)</option>
-          </select>
-          <h3>Исключающие маски</h3>
-          <select id="mask-select"><option value="-1">Редактировать зону</option></select>
-          <input id="mask-name" type="text" maxlength="128" placeholder="Название маски" hidden>
-          <div class="actions"><button id="mask-add" type="button">Добавить маску</button><button id="mask-remove" type="button">Удалить маску</button></div>
-          <p class="tool-note">Объект исключается из зоны, только если его рамка целиком в одной маске.</p>
-          <h3>Метки и пороги уверенности</h3>
-          <div id="label-list" class="label-list"></div>
-          <div class="actions"><button id="add-label-button" type="button">Добавить метку</button></div>
-          <p class="tool-note">Список ограничен метками всех настроенных моделей. Для каждой метки задайте порог уверенности от 0 до 100%; свободный ввод пользовательских меток пока не поддерживается.</p>
-          <div id="zone-status" class="status" role="status" aria-live="polite"></div>
-        </div>
-      </section>
-    </div>
-    <div id="global-status" class="status" role="status" aria-live="polite"></div>
-  </main>
-
-  <script>
+<header>
+<div>
+<h1>DOOODS2F</h1>
+<div class="sub" data-i18n="ui_6ec9772915c132">Редактор профилей и полигональных зон</div>
+</div>
+<div class="header-actions">
+<div aria-live="polite" class="sub" data-i18n="ui_c51c196c3dd861" id="capability-status">Проверка API…</div>
+<a data-i18n="ui_437bd22acf57f4" href="./index.html">Классический интерфейс DOOODS2F</a>
+</div>
+</header>
+<main>
+<section aria-live="polite" class="warning hidden" id="editor-handoff">
+<div>
+<strong data-i18n="ui_a69f684aeea8aa">Редактор открыт из панели DOOODS Home Assistant.</strong>
+<div data-i18n="ui_a45c752ba7a7f4" id="editor-handoff-message">После сохранения профиль автоматически назначится выбранной камере.</div>
+</div>
+<button data-i18n="ui_9471b91e84bf81" id="return-to-dooods-panel" type="button">Отменить изменения</button>
+</section>
+<div class="top-grid">
+<section aria-labelledby="profile-heading" class="panel profile-panel">
+<h2 data-i18n="ui_359497aff53e7d" id="profile-heading">Профиль</h2>
+<label data-i18n="ui_4cce40991e3a9b" for="profile-select">Сохранённые профили</label>
+<div class="row">
+<select aria-label="Выбрать профиль" class="grow" data-i18n-aria-label="ui_ed010de36d4470" id="profile-select">
+<option data-i18n="ui_46deb179ed4680" value="">— выберите профиль —</option>
+</select>
+<button data-i18n-title="ui_163a016f3df71a" id="reload-button" title="Обновить список" type="button">↻</button>
+</div>
+<div class="actions">
+<button data-i18n="ui_aaed1e96af70cf" id="new-profile-button" type="button">Новый профиль</button>
+<button class="primary" data-i18n="ui_b4d30cae52894c" disabled="" id="save-profile-button" type="button">Сохранить</button>
+<button class="danger" data-i18n="ui_be99b13612015a" disabled="" id="delete-profile-button" type="button">Удалить</button>
+</div>
+<label data-i18n="ui_c69cc8fffa2553" for="profile-name">Название профиля</label>
+<input data-i18n-placeholder="ui_da4bb7f3bd4e1d" id="profile-name" maxlength="128" placeholder="Например, Подъезд" type="text"/>
+<p class="tool-note" data-i18n="ui_0996946882ae19">Профиль содержит упорядоченные зоны. Их порядок задаёт приоритет при совпадении детекции.</p>
+<div aria-live="polite" class="status" id="profile-status" role="status"></div>
+</section>
+<section aria-labelledby="zones-heading" class="panel zone-panel">
+<h2 data-i18n="ui_f306fe15afc6dc" id="zones-heading">Зоны профиля</h2>
+<div aria-live="polite" class="zone-list" id="zone-list"></div>
+<div class="actions">
+<button data-i18n="ui_7ef2862967bd48" disabled="" id="add-zone-button" type="button">Добавить зону</button>
+<button class="danger" data-i18n="ui_82f8bee9e163d6" disabled="" id="remove-zone-button" type="button">Удалить выбранную</button>
+<button data-i18n-title="ui_f20dfd9cb147f2" disabled="" id="move-zone-up-button" title="Повысить приоритет" type="button">↑</button>
+<button data-i18n-title="ui_addc7d7ed1f398" disabled="" id="move-zone-down-button" title="Понизить приоритет" type="button">↓</button>
+</div>
+<p class="tool-note" data-i18n="ui_ad4741c02f8c9f">Первая зона в списке имеет наивысший приоритет. Если её фильтры не подходят, проверяется следующая.</p>
+</section>
+</div>
+<div class="editor-grid">
+<section aria-labelledby="preview-heading" class="panel stage-wrap">
+<h2 data-i18n="ui_262ec1320a8345" id="preview-heading">Предпросмотр и полигон</h2>
+<label data-i18n="ui_bfff6b44e86b03" for="camera-preview-select">Временные кадры камер</label>
+<div class="row">
+<select aria-label="Выбрать временный кадр камеры" class="grow" data-i18n-aria-label="ui_78e61e48cee363" disabled="" id="camera-preview-select">
+<option data-i18n="ui_fa8d1d56538d3f" value="">Подключение к API…</option>
+</select>
+<button data-i18n-title="ui_d41ffb52567f3a" disabled="" id="refresh-camera-preview-button" title="Обновить список кадров" type="button">↻</button>
+</div>
+<div class="row" style="margin-top:.45rem">
+<button data-i18n="ui_53fcca7f485014" disabled="" id="clear-profile-camera-button" type="button">Снять привязку профиля</button>
+<div aria-live="polite" class="muted" data-i18n="ui_56cd7bc945ff13" id="profile-camera-status">При сохранении профиля выбранный источник будет запомнен только для предпросмотра.</div>
+</div>
+<div aria-live="polite" class="muted" id="source-preview-status"></div>
+<div class="stage" id="stage">
+<div data-i18n="ui_b6e2b9a7652d69" id="empty-stage">Выберите временный кадр камеры или загрузите локальное изображение. Кадры камеры хранятся на сервере только в оперативной памяти и не добавляются в профиль.</div>
+<img alt="Временный кадр для редактирования зон" data-i18n-alt="ui_eeb1cb5c70bad8" id="preview-image"/>
+<svg aria-label="Полигоны зон профиля" data-i18n-aria-label="ui_445d5b9198688d" id="overlay" role="img" viewbox="0 0 1000 562"></svg>
+</div>
+<div class="file-row">
+<label data-i18n="ui_dcb0f9b131da85" for="image-file" style="margin:0">Локальный кадр:</label>
+<input accept="image/*" id="image-file" type="file"/>
+<button data-i18n="ui_8504349e0c4da7" id="clear-image-button" type="button">Убрать кадр</button>
+</div>
+<div class="actions">
+<button aria-pressed="false" data-i18n="ui_67738a9b8d3af0" disabled="" id="add-vertex-button" type="button">Добавить вершину</button>
+<button data-i18n="ui_eba78ce41c38f9" disabled="" id="remove-vertex-button" type="button">Удалить выбранную вершину</button>
+</div>
+<p class="tool-note" data-i18n="ui_f53a27e1fdc67e">Перетаскивайте белые точки выбранной зоны. Нажмите «Добавить вершину»: точки получат номера, а на сторонах появятся маркеры «+». Нажмите маркер на нужной стороне — новая вершина встанет между её концами; затем её можно перетащить. Кадр камеры хранится на сервере только в RAM и не сохраняется в профиль; локальная подложка остаётся только в браузере.</p>
+</section>
+<section aria-labelledby="zone-settings-heading" class="panel">
+<h2 data-i18n="ui_fd48eab78dd43c" id="zone-settings-heading">Настройки выбранной зоны</h2>
+<p class="muted" data-i18n="ui_666c2dd227c50b" id="no-zone-message">Сначала выберите или добавьте зону.</p>
+<div class="hidden" id="zone-settings">
+<label data-i18n="ui_b4a5d095b40257" for="zone-name">Название зоны</label>
+<input id="zone-name" maxlength="128" type="text"/>
+<label data-i18n="ui_4e4de74a39aa07" for="covers-select">Правило попадания</label>
+<select id="covers-select">
+<option data-i18n="ui_9df26175e8b864" value="false">Любое пересечение (covers=false)</option>
+<option data-i18n="ui_877ef56c612e39" value="true">Вся рамка внутри (covers=true)</option>
+</select>
+<h3 data-i18n="ui_a7878544845c39">Исключающие маски</h3>
+<select id="mask-select"><option data-i18n="ui_2b1445c80d7113" value="-1">Редактировать зону</option></select>
+<input data-i18n-placeholder="ui_7b699872a57686" hidden="" id="mask-name" maxlength="128" placeholder="Название маски" type="text"/>
+<div class="actions"><button data-i18n="ui_62100368df871b" id="mask-add" type="button">Добавить маску</button><button data-i18n="ui_0d38bd29a2454f" id="mask-remove" type="button">Удалить маску</button></div>
+<p class="tool-note" data-i18n="ui_5b7076e3a82d3f">Объект исключается из зоны, только если его рамка целиком в одной маске.</p>
+<h3 data-i18n="ui_8daaac3aa63161">Метки и пороги уверенности</h3>
+<div class="label-list" id="label-list"></div>
+<div class="actions"><button data-i18n="ui_dfddf7751c4769" id="add-label-button" type="button">Добавить метку</button></div>
+<p class="tool-note" data-i18n="ui_b5b90dee740401">Список ограничен метками всех настроенных моделей. Для каждой метки задайте порог уверенности от 0 до 100%; свободный ввод пользовательских меток пока не поддерживается.</p>
+<div aria-live="polite" class="status" id="zone-status" role="status"></div>
+</div>
+</section>
+</div>
+<div aria-live="polite" class="status" id="global-status" role="status"></div>
+</main>
+<script>
     "use strict";
+localizeStatic();
 
     function getIngressContext() {
       const pathParts = window.location.pathname.split("/").filter(Boolean);
@@ -328,8 +326,8 @@
     if (state.handoff) {
       $("editor-handoff").classList.remove("hidden");
       $("editor-handoff-message").textContent = state.handoff.previewSourceId
-        ? "После сохранения профиль автоматически назначится выбранной камере. Для разметки загружен её временный кадр."
-        : "После сохранения профиль автоматически назначится выбранной камере.";
+        ? tr("ui_3eb198b94b35b8")
+        : tr("ui_a45c752ba7a7f4");
     }
 
     function receiveHassProperties(event) {
@@ -342,8 +340,8 @@
       $("editor-handoff").classList.remove("hidden");
 
       $("editor-handoff-message").textContent = handoff.previewSourceId
-        ? "После сохранения профиль автоматически назначится выбранной камере. Для разметки загружен её временный кадр."
-        : "После сохранения профиль автоматически назначится выбранной камере.";
+        ? tr("ui_3eb198b94b35b8")
+        : tr("ui_a45c752ba7a7f4");
       if (
         state.editorInitialized &&
         handoff.previewSourceId &&
@@ -399,9 +397,9 @@
       if (!csrfPromise) {
         csrfPromise = fetch(apiUrl("ingress/csrf"), { cache: "no-store", credentials: "same-origin" })
           .then(async response => {
-            if (!response.ok) throw new Error("Не удалось подтвердить защищённый доступ Ingress");
+            if (!response.ok) throw new Error(tr("ui_8429220e32c20f"));
             const data = await response.json();
-            if (typeof data.token !== "string") throw new Error("Некорректный ответ защиты Ingress");
+            if (typeof data.token !== "string") throw new Error(tr("ui_6ddf71f056370d"));
             return data.token;
           }).catch(error => { csrfPromise = null; throw error; });
       }
@@ -427,7 +425,7 @@
       if (!response.ok) {
         if (response.status === 403) csrfPromise = null;
         const detail = payload && typeof payload === "object" ? payload.detail : payload;
-        throw new Error(detail || `HTTP ${response.status}`);
+        throw new Error(localizeError(detail || `HTTP ${response.status}`));
       }
       return payload;
     }
@@ -442,7 +440,7 @@
       if (callbackUrl.origin !== window.location.origin) {
         state.handoffCompleting = false;
         $("return-to-dooods-panel").disabled = false;
-        setStatus("global-status", "Не удалось безопасно вернуться в Home Assistant.", "error");
+        setStatus("global-status", tr("ui_67d3fb2febdae8"), "error");
         return;
       }
 
@@ -485,8 +483,8 @@
         setStatus(
           profileWasSaved ? "profile-status" : "global-status",
           profileWasSaved
-            ? "Профиль сохранён и назначен выбранной камере."
-            : "Изменения не сохранены.",
+            ? tr("ui_c9ba35cf7753e8")
+            : tr("ui_88ade61e7428d8"),
           profileWasSaved ? "success" : "",
         );
         notifyEditorParent({
@@ -503,7 +501,7 @@
         $("return-to-dooods-panel").disabled = false;
         setStatus(
           "global-status",
-          `Профиль сохранён, но не удалось назначить его камере: ${error.message}`,
+          tr("ui_bf21a36a69995e", [error.message]),
           "error",
         );
       }
@@ -521,7 +519,7 @@
         image.style.display = "block";
         drawOverlay();
       };
-      image.onerror = () => setStatus("global-status", "Не удалось открыть изображение предпросмотра.", "error");
+      image.onerror = () => setStatus("global-status", tr("ui_3e93b45cffea79"), "error");
       image.src = state.imageUrl;
     }
 
@@ -538,10 +536,10 @@
       const querySourceId = new URLSearchParams(window.location.search).get("source_id");
       const requestedSourceId = preferredSourceId || state.profilePreviewSourceId || querySourceId;
       if (state.previewSupported === false) {
-        select.replaceChildren(new Option("Preview API недоступен", ""));
+        select.replaceChildren(new Option(tr("ui_9a09ccb41731a9"), ""));
         select.disabled = true;
         refreshButton.disabled = true;
-        $("source-preview-status").textContent = "Сервер не объявляет camera_preview. Проверьте server.auth_key и версию приложения.";
+        $("source-preview-status").textContent = tr("ui_942c25deed31ac");
         return;
       }
 
@@ -549,25 +547,25 @@
       refreshButton.disabled = false;
       try {
         const previews = await apiRequest("preview");
-        if (!Array.isArray(previews)) throw new Error("Сервер вернул неверный список кадров.");
-        select.replaceChildren(new Option("— выберите кадр камеры —", ""));
+        if (!Array.isArray(previews)) throw new Error(tr("ui_4c6c6d8ee8e69c"));
+        select.replaceChildren(new Option(tr("ui_604f8c0597f698"), ""));
         const nameCounts = new Map();
         previews.forEach((preview) => {
-          const name = preview.source_name || "Камера";
+          const name = preview.source_name || tr("ui_ac9b1450af7aec");
           nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
         });
         previews.forEach((preview) => {
-          const name = preview.source_name || "Камера";
+          const name = preview.source_name || tr("ui_ac9b1450af7aec");
           const duplicateSuffix = nameCounts.get(name) > 1 ? ` · ${preview.source_id.slice(-4)}` : "";
           const remaining = Math.max(0, Math.ceil(Number(preview.expires_in) || 0));
-          select.add(new Option(`${name}${duplicateSuffix} · ещё ${remaining} с`, preview.source_id));
+          select.add(new Option(tr("ui_c5b9f82e6a46f5", [name, duplicateSuffix, remaining]), preview.source_id));
         });
 
         if (!previews.length) {
           select.disabled = true;
           $("source-preview-status").textContent = state.profilePreviewSourceId
-            ? "Связанный с профилем источник пока не передал кадр. Дождитесь следующего сканирования и обновите список."
-            : "Активных кадров пока нет. Дождитесь сканирования камеры и обновите список.";
+            ? tr("ui_0f8c12ae1a119d")
+            : tr("ui_bf07a86d055cc9");
           return;
         }
 
@@ -577,10 +575,10 @@
         if (!selected) {
           select.value = "";
           $("source-preview-status").textContent = state.profilePreviewSourceId
-            ? "Связанный с профилем источник сейчас неактивен или его кадр истёк. После следующего сканирования нажмите обновить."
+            ? tr("ui_e65412c178e92c")
             : requestedSourceId
-              ? "Запрошенный кадр отсутствует или истёк. Выберите источник из списка или обновите его после следующего сканирования."
-              : "Выберите кадр из списка, чтобы открыть предпросмотр. Автоматический выбор камеры не выполняется.";
+              ? tr("ui_000101349027e5")
+              : tr("ui_b2acd5773c1126");
           return;
         }
 
@@ -591,12 +589,12 @@
         const response = await fetch(apiUrl(`preview/${encodedId}`), { cache: "no-store" });
         if (!response.ok) {
           const payload = await response.json().catch(() => null);
-          throw new Error(payload && payload.detail ? payload.detail : `HTTP ${response.status}`);
+          throw new Error(localizeError(payload && payload.detail ? payload.detail : `HTTP ${response.status}`));
         }
         showPreviewBlob(await response.blob());
-        $("source-preview-status").textContent = `Временный кадр: ${metadata.source_name}. Срок хранения — ещё ${metadata.expires_in} с.`;
+        $("source-preview-status").textContent = tr("ui_a80c1ce1d6e4e0", [metadata.source_name, metadata.expires_in]);
       } catch (error) {
-        $("source-preview-status").textContent = `Кадр камеры не получен: ${error.message}`;
+        $("source-preview-status").textContent = tr("ui_74d6f7ece7db4d", [error.message]);
       }
     }
 
@@ -615,7 +613,7 @@
     function addMask() {
       const zone = currentZone(); if (!zone) return;
       if (!Array.isArray(zone.exclusion_masks)) zone.exclusion_masks = [];
-      if (zone.exclusion_masks.length >= 32) { setStatus("zone-status", "Не более 32 масок в зоне.", "error"); return; }
+      if (zone.exclusion_masks.length >= 32) { setStatus("zone-status", tr("ui_4399e3defc05f5"), "error"); return; }
       zone.exclusion_masks.push({id: generateInternalId("mask", zone.exclusion_masks.map((mask) => mask.id)),
         name: `Маска ${zone.exclusion_masks.length + 1}`,
         points: [{left:.3,top:.3},{left:.6,top:.3},{left:.6,top:.6},{left:.3,top:.6}]});
@@ -639,7 +637,7 @@
         const candidate = `${prefix}-${randomPart}`;
         if (!used.has(candidate)) return candidate;
       }
-      throw new Error("Не удалось автоматически создать уникальный ID.");
+      throw new Error(tr("ui_7a4556cec6dd89"));
     }
 
     function updateButtons() {
@@ -701,7 +699,7 @@
             const midpointX = ((start.left + end.left) / 2) * state.imageWidth;
             const midpointY = ((start.top + end.top) / 2) * state.imageHeight;
             const nextVertexNumber = ((edgeIndex + 1) % geometry.points.length) + 1;
-            const description = `Вставить вершину между вершинами ${edgeIndex + 1} и ${nextVertexNumber}`;
+            const description = tr("ui_5a342b75e94810", [edgeIndex + 1, nextVertexNumber]);
             const handle = document.createElementNS("http://www.w3.org/2000/svg", "g");
             handle.setAttribute("class", "insert-handle");
             handle.setAttribute("data-insert-edge", String(edgeIndex));
@@ -747,7 +745,7 @@
           );
           circle.setAttribute("class", "vertex");
           circle.setAttribute("data-vertex", String(vertexIndex));
-          circle.setAttribute("aria-label", `Вершина ${vertexIndex + 1}`);
+          circle.setAttribute("aria-label", tr("ui_7da61d484fba2e", [vertexIndex + 1]));
           svg.appendChild(circle);
 
           if (state.addingVertex) {
@@ -767,7 +765,7 @@
     function setAddingVertex(enabled) {
       state.addingVertex = Boolean(enabled);
       const button = $("add-vertex-button");
-      button.textContent = state.addingVertex ? "Выбрать ребро…" : "Добавить вершину";
+      button.textContent = state.addingVertex ? tr("ui_98d8e7417ecd7a") : tr("ui_67738a9b8d3af0");
       button.setAttribute("aria-pressed", String(state.addingVertex));
       button.classList.toggle("primary", state.addingVertex);
       drawOverlay();
@@ -793,7 +791,7 @@
       renderZoneSettings();
       setStatus(
         "zone-status",
-        `Новая вершина вставлена между вершинами ${edgeIndex + 1} и ${nextIndex + 1}. Перетащите её для уточнения положения и сохраните профиль.`,
+        tr("ui_32e28860948f6f", [edgeIndex + 1, nextIndex + 1]),
       );
     }
 
@@ -803,7 +801,7 @@
       if (!state.profile || state.profile.zones.length === 0) {
         const empty = document.createElement("p");
         empty.className = "muted";
-        empty.textContent = state.profile ? "В профиле пока нет зон." : "Сначала создайте или выберите профиль.";
+        empty.textContent = state.profile ? tr("ui_89bdfc45d0af73") : tr("ui_42b63aaba92803");
         container.appendChild(empty);
         drawOverlay();
         updateButtons();
@@ -818,15 +816,15 @@
         const select = document.createElement("button");
         select.type = "button";
         select.className = "zone-select";
-        select.textContent = zone.name || `Зона ${index + 1}`;
+        select.textContent = zone.name || tr("ui_c36895630a2971", [index + 1]);
         select.addEventListener("click", () => selectZone(index));
         const actions = document.createElement("div");
         actions.className = "mini-actions";
         const up = document.createElement("button");
-        up.type = "button"; up.textContent = "↑"; up.title = "Повысить приоритет"; up.disabled = index === 0;
+        up.type = "button"; up.textContent = "↑"; up.title = tr("ui_f20dfd9cb147f2"); up.disabled = index === 0;
         up.addEventListener("click", () => moveZone(index, -1));
         const down = document.createElement("button");
-        down.type = "button"; down.textContent = "↓"; down.title = "Понизить приоритет"; down.disabled = index === state.profile.zones.length - 1;
+        down.type = "button"; down.textContent = "↓"; down.title = tr("ui_addc7d7ed1f398"); down.disabled = index === state.profile.zones.length - 1;
         down.addEventListener("click", () => moveZone(index, 1));
         actions.append(up, down);
         row.append(number, select, actions);
@@ -846,13 +844,13 @@
         const row = document.createElement("div");
         row.className = "label-row";
         const labelSelect = document.createElement("select");
-        labelSelect.setAttribute("aria-label", "Метка настроенной модели");
+        labelSelect.setAttribute("aria-label", tr("ui_e90c115daa2769"));
         const available = new Set(state.availableLabels);
         const choices = [...state.availableLabels];
         if (!available.has(label)) choices.push(label);
         choices.forEach((choice) => {
           const option = new Option(
-            available.has(choice) ? choice : `${choice} (нет в текущих моделях)`,
+            available.has(choice) ? choice : tr("ui_5abfc9032801f6", [choice]),
             choice,
           );
           option.disabled = choice !== label && Object.prototype.hasOwnProperty.call(zoneLabels, choice);
@@ -866,21 +864,21 @@
         thresholdInput.max = "100";
         thresholdInput.step = "1";
         thresholdInput.value = String(threshold);
-        thresholdInput.setAttribute("aria-label", "Порог confidence, процентов");
+        thresholdInput.setAttribute("aria-label", tr("ui_d34cc726b10c4c"));
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "danger";
         remove.textContent = "×";
-        remove.title = "Удалить метку";
+        remove.title = tr("ui_64ceca53fb0337");
         const apply = () => {
           const nextLabel = labelSelect.value;
           const nextThreshold = Number(thresholdInput.value);
           if (!nextLabel || !Number.isFinite(nextThreshold) || nextThreshold < 0 || nextThreshold > 100) {
-            setStatus("zone-status", "Проверьте метку и порог 0–100.", "error");
+            setStatus("zone-status", tr("ui_90985cab022632"), "error");
             return;
           }
           if (nextLabel !== label && Object.prototype.hasOwnProperty.call(zoneLabels, nextLabel)) {
-            setStatus("zone-status", "Эта метка уже добавлена в зону.", "error");
+            setStatus("zone-status", tr("ui_57e31fb6e5cc21"), "error");
             labelSelect.value = label;
             return;
           }
@@ -889,7 +887,7 @@
           labels[nextLabel] = nextThreshold;
           zone.labels = labels;
           setEditorDirty(true);
-          setStatus("zone-status", "Изменения меток сохранены в форме; нажмите «Сохранить профиль».");
+          setStatus("zone-status", tr("ui_ac026f87f21968"));
           renderLabels();
           updateButtons();
         };
@@ -902,7 +900,7 @@
           setEditorDirty(true);
           renderLabels();
           updateButtons();
-          setStatus("zone-status", "Метка удалена из формы. Не забудьте сохранить профиль.");
+          setStatus("zone-status", tr("ui_329c8b3006499b"));
         });
         row.append(labelSelect, thresholdInput, remove);
         container.appendChild(row);
@@ -917,8 +915,8 @@
       }
       $("zone-name").value = zone.name;
       $("covers-select").value = String(Boolean(zone.covers));
-      const select = $("mask-select"); select.replaceChildren(new Option("Редактировать зону", "-1"));
-      (zone.exclusion_masks || []).forEach((mask, index) => select.add(new Option(mask.name || "Маска", String(index))));
+      const select = $("mask-select"); select.replaceChildren(new Option(tr("ui_2b1445c80d7113"), "-1"));
+      (zone.exclusion_masks || []).forEach((mask, index) => select.add(new Option(mask.name || tr("ui_23f0b87bc25c3a"), String(index))));
       if (!currentMask()) state.selectedMask = -1;
       select.value = String(state.selectedMask);
       $("mask-name").hidden = !currentMask(); $("mask-name").value = currentMask() ? currentMask().name : "";
@@ -957,11 +955,11 @@
     function updateProfileCameraStatus() {
       const status = $("profile-camera-status");
       if (!state.profile) {
-        status.textContent = "Выберите профиль: источник сохранится для предпросмотра при сохранении профиля.";
+        status.textContent = tr("ui_9dc6a653ed41b2");
       } else if (state.profilePreviewSourceId) {
-        status.textContent = "Для этого профиля сохранён источник preview. JPEG остаётся временным и в профиль не записывается.";
+        status.textContent = tr("ui_dfd7b3d57f9c76");
       } else {
-        status.textContent = "Выберите кадр выше и сохраните профиль, чтобы запомнить источник только для предпросмотра.";
+        status.textContent = tr("ui_7c4978863197d1");
       }
       updateButtons();
     }
@@ -979,7 +977,7 @@
       renderZoneList();
       renderZoneSettings();
       updateProfileCameraStatus();
-      setStatus("profile-status", profile ? `Профиль «${profile.name}» открыт.` : "");
+      setStatus("profile-status", profile ? tr("ui_a09ac61faebb4b", [profile.name]) : "");
     }
 
     async function loadProfilePreviewSource(profileId) {
@@ -996,7 +994,7 @@
         updateProfileCameraStatus();
         await loadCameraPreview(state.handoff?.previewSourceId || state.profilePreviewSourceId);
       } catch (error) {
-        $("source-preview-status").textContent = `Связь источника preview не загружена: ${error.message}`;
+        $("source-preview-status").textContent = tr("ui_d6a3f3f6284e81", [error.message]);
       }
     }
 
@@ -1014,17 +1012,17 @@
       if (currentZone()) renderLabels();
       updateButtons();
       if (!state.availableLabels.length) {
-        setStatus("global-status", "У настроенных моделей пока не обнаружено меток для фильтров зон.");
+        setStatus("global-status", tr("ui_2b8d33fb863d43"));
       }
     }
 
     async function loadProfiles(selectId = "") {
-      setApiStatus("API: проверка защищённого подключения…");
+      setApiStatus(tr("ui_5bc8fbfeffe4f6"));
       try {
         const profiles = await apiRequest("profiles");
         state.profiles = profiles;
         const select = $("profile-select");
-        select.replaceChildren(new Option("— выберите профиль —", ""));
+        select.replaceChildren(new Option(tr("ui_46deb179ed4680"), ""));
         const nameCounts = new Map();
         profiles.forEach((profile) => {
           nameCounts.set(profile.name, (nameCounts.get(profile.name) || 0) + 1);
@@ -1045,7 +1043,7 @@
         } else {
           setProfile(null);
         }
-        setApiStatus(`API подключён через Home Assistant · профилей: ${profiles.length}`, "success");
+        setApiStatus(tr("ui_a2f653bb132e20", [profiles.length]), "success");
       } catch (error) {
         setApiStatus(`API: ${error.message}`, "error");
         throw error;
@@ -1059,11 +1057,11 @@
         const supported = features.includes("profiles") && features.includes("polygon_zones");
         state.previewSupported = features.includes("camera_preview");
         setApiStatus(supported
-          ? `API ${payload.api_version} · защищённое подключение проверяется…`
-          : `API ${payload.api_version} · профили недоступны`, supported ? "" : "error");
+          ? tr("ui_61e5dbbdae78d1", [payload.api_version])
+          : tr("ui_ba3bc3c5fa36ba", [payload.api_version]), supported ? "" : "error");
       } catch (error) {
         state.previewSupported = null;
-        setApiStatus(`API недоступен: ${error.message}`, "error");
+        setApiStatus(tr("ui_e75929be3c606c", [error.message]), "error");
       }
     }
 
@@ -1072,11 +1070,11 @@
       const id = state.profile.id;
       const name = $("profile-name").value.trim();
       if (!id || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id)) {
-        setStatus("profile-status", "Внутренний ID профиля некорректен; создайте профиль заново.", "error");
+        setStatus("profile-status", tr("ui_b50491f1f20893"), "error");
         return;
       }
       if (!name) {
-        setStatus("profile-status", "Укажите название профиля.", "error");
+        setStatus("profile-status", tr("ui_a5786ef421ba7c"), "error");
         return;
       }
       state.profile.name = name;
@@ -1116,11 +1114,11 @@
       if (sourceSaveError) {
         setStatus(
           "profile-status",
-          `Профиль сохранён, но источник preview не обновлён: ${sourceSaveError.message}`,
+          tr("ui_1c62276df5c4a5", [sourceSaveError.message]),
           "error",
         );
       } else {
-        setStatus("profile-status", "Профиль сохранён.", "success");
+        setStatus("profile-status", tr("ui_131e1e34691edb"), "success");
       }
       if (state.handoff) {
         submitEditorHandoff(saved.id || id);
@@ -1129,12 +1127,12 @@
 
     async function deleteProfile() {
       if (!state.profile || !state.profile.saved) return;
-      if (!window.confirm(`Удалить профиль «${state.profile.name}»?`)) return;
+      if (!window.confirm(tr("ui_929d48cc5c716d", [state.profile.name]))) return;
       try {
         await apiRequest(`profiles/${encodeURIComponent(state.profile.id)}`, { method: "DELETE" });
         setProfile(null);
         await loadProfiles();
-        setStatus("profile-status", "Профиль удалён.", "success");
+        setStatus("profile-status", tr("ui_b435d7f8b2fdfe"), "success");
       } catch (error) {
         setStatus("profile-status", error.message, "error");
       }
@@ -1154,8 +1152,8 @@
       setEditorDirty(true);
       $("profile-name").focus();
       setStatus("profile-status", state.handoff?.previewSourceId
-        ? "Кадр выбранной камеры уже загружен. Добавьте зоны и сохраните профиль — он будет назначен этой камере."
-        : "Введите название, выберите кадр для preview, добавьте зоны и сохраните профиль. ID создан автоматически.");
+        ? tr("ui_315e39fd4ee2e5")
+        : tr("ui_03411ca8854323"));
     }
 
     function addZone() {
@@ -1175,7 +1173,7 @@
       });
       setEditorDirty(true);
       selectZone(state.profile.zones.length - 1);
-      setStatus("zone-status", "Зона добавлена. Задайте метки и нажмите «Сохранить профиль».");
+      setStatus("zone-status", tr("ui_b2dff0500dc5c4"));
     }
 
     function removeZone() {
@@ -1188,7 +1186,7 @@
       setAddingVertex(false);
       renderZoneList();
       renderZoneSettings();
-      setStatus("zone-status", "Зона удалена из формы. Не забудьте сохранить профиль.");
+      setStatus("zone-status", tr("ui_d09253c3d9aa01"));
     }
 
     function addLabel() {
@@ -1202,7 +1200,7 @@
           && !Object.prototype.hasOwnProperty.call(labels, candidate),
       );
       if (!label) {
-        setStatus("zone-status", "Нет неиспользованных меток у настроенных моделей.", "error");
+        setStatus("zone-status", tr("ui_748c98d9cb1ecc"), "error");
         return;
       }
       labels[label] = 50;
@@ -1210,7 +1208,7 @@
       setEditorDirty(true);
       renderLabels();
       updateButtons();
-      setStatus("zone-status", `Добавлена метка «${label}» с порогом 50%. Не забудьте сохранить профиль.`);
+      setStatus("zone-status", tr("ui_64b2ae0604c52e", [label]));
     }
 
     function pointerPosition(event) {
@@ -1289,8 +1287,8 @@
       if (sourceId && state.profile) setEditorDirty(true);
       if (sourceId) {
         $("profile-camera-status").textContent = state.profile
-          ? "Выбран новый источник preview. Сохраните профиль, чтобы закрепить его здесь."
-          : "Источник выбран для предпросмотра; он не будет связан с профилем до его сохранения.";
+          ? tr("ui_f0bd8a96cc6901")
+          : tr("ui_4f68b8068be7b5");
         loadCameraPreview(sourceId);
       }
     });
@@ -1306,7 +1304,7 @@
         $("camera-preview-select").value = "";
         updatePreviewSourceUrl(null);
         updateProfileCameraStatus();
-        $("source-preview-status").textContent = "Связь источника с профилем снята. Уже показанный кадр остаётся временным и не сохраняется.";
+        $("source-preview-status").textContent = tr("ui_b6c239aa356401");
       } catch (error) {
         setStatus("profile-status", error.message, "error");
       }
@@ -1338,7 +1336,7 @@
     });
     $("mask-name").addEventListener("input", () => {
       const mask = currentMask(); if (!mask) return; mask.name = $("mask-name").value; setEditorDirty(true);
-      const option = $("mask-select").selectedOptions[0]; if (option) option.textContent = mask.name || "Маска";
+      const option = $("mask-select").selectedOptions[0]; if (option) option.textContent = mask.name || tr("ui_23f0b87bc25c3a");
     });
     $("add-zone-button").addEventListener("click", addZone);
     $("remove-zone-button").addEventListener("click", removeZone);
@@ -1351,8 +1349,8 @@
       setStatus(
         "zone-status",
         enabled
-          ? "Нажмите на зелёный маркер «+» нужного ребра. Номера возле точек показывают, между какими вершинами вставится новая."
-          : "Режим добавления вершины выключен.",
+          ? tr("ui_622f03285d0d20")
+          : tr("ui_48afa8880629da"),
       );
     });
     $("remove-vertex-button").addEventListener("click", () => {
@@ -1362,14 +1360,14 @@
       setEditorDirty(true);
       state.selectedVertex = -1;
       renderZoneSettings();
-      setStatus("zone-status", "Вершина удалена. Профиль нужно сохранить.");
+      setStatus("zone-status", tr("ui_37130a4f07025d"));
     });
 
     $("image-file").addEventListener("change", (event) => {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       showPreviewBlob(file);
-      $("source-preview-status").textContent = "Локальное изображение: оно остаётся в браузере и не отправляется на сервер.";
+      $("source-preview-status").textContent = tr("ui_bfb3258a5b51be");
     });
     $("clear-image-button").addEventListener("click", () => {
       if (state.imageUrl) URL.revokeObjectURL(state.imageUrl);
@@ -1389,13 +1387,13 @@
       try {
         await loadProfiles(initialProfileId);
       } catch (error) {
-        setStatus("global-status", `Не удалось подключить редактор через Home Assistant: ${error.message}`, "error");
+        setStatus("global-status", tr("ui_974bf247a51449", [error.message]), "error");
         return;
       }
       try {
         await loadDetectorLabels();
       } catch (error) {
-        setStatus("global-status", `Не удалось загрузить метки настроенных моделей: ${error.message}`, "error");
+        setStatus("global-status", tr("ui_61f7764dea92c3", [error.message]), "error");
       }
       state.editorInitialized = true;
       await loadCameraPreview(state.handoff ? state.handoff.previewSourceId : null);

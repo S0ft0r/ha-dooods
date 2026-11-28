@@ -117,7 +117,10 @@ class FaceAnalyzer:
         )
         self.face_gallery_store = face_gallery_store
         self.debug_store = debug_store
-        if illumination_mode not in {"legacy", "off", "gamma", "clahe", "gamma_clahe"}:
+        if illumination_mode not in {
+            "legacy", "off", "gamma", "clahe", "gamma_clahe", "adaptive_gamma",
+            "denoise_gamma", "shadows_highlights", "retinex", "multiscale_retinex",
+        }:
             raise ValueError("Invalid face illumination mode")
         self.illumination_mode = illumination_mode
         self.illumination_compensation = (
@@ -549,8 +552,23 @@ class FaceAnalyzer:
             return result
         result["person_id"] = best_person.get("id")
         result["person_name"] = best_person.get("name")
+        negative_scores: list[float] = []
+        for sample in best_person.get("negative_samples", []) or []:
+            if sample.get("model_id") != "opencv_sface" or sample.get("model_version") != "2021dec":
+                continue
+            values = sample.get("embedding")
+            if not isinstance(values, (list, tuple)) or len(values) != len(feature_list):
+                continue
+            negative_scores.append(self._cosine_similarity(feature_list, values))
+        negative_similarity = max(negative_scores) if negative_scores else None
+        conflict = negative_similarity is not None and negative_similarity >= threshold
+        if negative_similarity is not None:
+            result["negative_similarity"] = round(negative_similarity, 4)
+            result["negative_threshold"] = round(threshold, 4)
+        if conflict:
+            result["ambiguity_reason"] = "negative_sample"
         result["state"] = (
-            "matched" if gap >= self.face_match_min_gap else "ambiguous"
+            "matched" if gap >= self.face_match_min_gap and not conflict else "ambiguous"
         )
         return result
 
@@ -735,6 +753,7 @@ class FaceAnalyzer:
         jpeg_bytes: bytes,
         *,
         expected_bbox: dict[str, int],
+        apply_illumination: bool = False,
     ) -> list[float]:
         """Recompute an embedding from a retained frame after explicit user choice."""
         with self._state_lock:
@@ -799,7 +818,8 @@ class FaceAnalyzer:
                 if best_row is None or best_iou < 0.2:
                     raise FaceEmbeddingError("face_changed")
                 aligned_face = recognizer.alignCrop(analysis_frame, best_row)
-                feature = recognizer.feature(aligned_face)
+                prepared = self._prepare_match_face(aligned_face) if apply_illumination else aligned_face
+                feature = recognizer.feature(prepared)
                 self._validate_feature(feature)
                 return [float(value) for value in feature.flatten().tolist()]
             except FaceEmbeddingError:

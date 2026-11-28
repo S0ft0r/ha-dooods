@@ -1,8 +1,9 @@
 <!DOCTYPE html>
+
 <html>
 <head>
-  <title>DOOODS Web Interface...</title>
-  <style>
+<title>DOOODS Web Interface...</title>
+<style>
     body {
       background-color: steelblue;
       font-family: sans-serif;
@@ -38,8 +39,11 @@
       height: 100vh;
     }
     </style>
+<script src="./i18n.js"></script>
 </head>
 <script>
+localizeStatic();
+
 const reader = new FileReader();
 const pathParts = window.location.pathname.split('/').filter(Boolean);
 const appIndex = pathParts.findIndex((part, i) => part === 'app' && /^(?:local|[a-z0-9]+)_dooods2$/.test(pathParts[i + 1] || ''));
@@ -56,9 +60,9 @@ function loadFile() {
 async function getCsrfToken() {
   if (!csrfPromise) csrfPromise = fetch(apiUrl('ingress/csrf'), {credentials:'same-origin', cache:'no-store'})
     .then(async response => {
-      if (!response.ok) throw new Error(`Ingress недоступен (HTTP ${response.status})`);
+      if (!response.ok) throw new Error(tr("ui_a2359121b35302", [response.status]));
       const data = await response.json();
-      if (typeof data.token !== 'string') throw new Error('Некорректный токен Ingress');
+      if (typeof data.token !== 'string') throw new Error(tr("ui_53f0eccd028c9c"));
       return data.token;
     }).catch(error => { csrfPromise = null; throw error; });
   return csrfPromise;
@@ -72,7 +76,7 @@ async function postRequest(path, data, signal) {
   });
   if (!response.ok) {
     if (response.status === 403) csrfPromise = null;
-    throw new Error(`Запрос отклонён (HTTP ${response.status})`);
+    throw new Error(tr("ui_4d2f6b9bdd279b", [response.status]));
   }
   return response;
 }
@@ -89,7 +93,7 @@ function showImage(blob) {
 function parseRequest(fromFile) {
   const request = JSON.parse(document.getElementById('detect_request').value);
   if (fromFile) {
-    if (!document.getElementById('file').files[0] || reader.readyState !== FileReader.DONE || typeof reader.result !== 'string') throw new Error('Сначала выберите изображение и дождитесь загрузки.');
+    if (!document.getElementById('file').files[0] || reader.readyState !== FileReader.DONE || typeof reader.result !== 'string') throw new Error(tr("ui_9e3ff3dea71bd4"));
     request.data = reader.result.split(',')[1];
   } else request.data = document.getElementById('url').value;
   return request;
@@ -120,7 +124,7 @@ async function consumeMjpeg(streamReader, onFrame) {
     if (done) return;
     const joined = new Uint8Array(buffer.length + value.length);
     joined.set(buffer); joined.set(value, buffer.length); buffer = joined;
-    if (buffer.length > 16 * 1024 * 1024) throw new Error('Слишком большой кадр потока');
+    if (buffer.length > 16 * 1024 * 1024) throw new Error(tr("ui_dc5051afbe0cbd"));
     while (true) {
       let split = -1;
       for (let i = 0; i <= buffer.length - 4; i++) {
@@ -129,12 +133,12 @@ async function consumeMjpeg(streamReader, onFrame) {
       if (split < 0) break;
       const header = new TextDecoder().decode(buffer.subarray(0, split));
       const length = /^content-length:\s*(\d+)\s*$/im.exec(header);
-      if (!header.startsWith('--frame\r\n') || !length) throw new Error('Некорректный формат потока');
+      if (!header.startsWith('--frame\r\n') || !length) throw new Error(tr("ui_53fcf4eba681e5"));
       const size = Number(length[1]);
-      if (!Number.isSafeInteger(size) || size < 1 || size > 16 * 1024 * 1024) throw new Error('Некорректный размер кадра');
+      if (!Number.isSafeInteger(size) || size < 1 || size > 16 * 1024 * 1024) throw new Error(tr("ui_b7d577549fa3b4"));
       const end = split + 4 + size;
       if (buffer.length < end + 2) break;
-      if (buffer[end] !== 13 || buffer[end+1] !== 10) throw new Error('Некорректный конец кадра');
+      if (buffer[end] !== 13 || buffer[end+1] !== 10) throw new Error(tr("ui_d43c1e0ce47c0c"));
       onFrame(buffer.slice(split + 4, end));
       buffer = buffer.slice(end + 2);
     }
@@ -145,7 +149,7 @@ async function detectUrlStream() {
   const controller = new AbortController(); streamController = controller;
   try {
     const response = await postRequest('stream', parseRequest(false), controller.signal);
-    if (!response.body) throw new Error('Браузер не поддерживает потоковый ответ');
+    if (!response.body) throw new Error(tr("ui_5e56451f7b4668"));
     const streamReader = response.body.getReader();
     try { await consumeMjpeg(streamReader, bytes => showImage(new Blob([bytes], {type:'image/jpeg'}))); }
     finally { streamReader.releaseLock(); }
@@ -186,13 +190,15 @@ window.addEventListener('pagehide', stopStream);
 </script>
 <body>
 <div id="logo"><img src="doods.jpg"/></div>
-<div id="title"><h1>DOODS Web Interface</h3></div>
+<div id="title"><h1>DOODS Web Interface</h1></div>
 <div style="clear:both;padding:0 10px 10px">
-  <a href="./profiles.html" style="color:#102f4a;font-weight:700">Редактор профилей зон Overhaul →</a>
-  <span id="faces-link" hidden> &nbsp;·&nbsp;
-    <a href="./faces.html" style="color:#102f4a;font-weight:700">faces: диагностика, кадры и галерея →</a>
-  </span>
-  <script>
+<a data-i18n="ui_cdbfae8bff0309" href="./profiles.html" style="color:#102f4a;font-weight:700">Редактор профилей зон Overhaul →</a>
+<span hidden="" id="faces-link">  · 
+    <a data-i18n="ui_7cd32daa409bbe" href="./faces.html" style="color:#102f4a;font-weight:700">faces: диагностика, кадры и галерея →</a>
+</span>
+<script>
+localizeStatic();
+
     fetch('./capabilities').then(response => response.ok ? response.json() : null)
       .then(data => {
         if (data && data.features && (data.features.includes('face_debug_dashboard') || data.features.includes('face_summary'))) {
@@ -203,20 +209,19 @@ window.addEventListener('pagehide', stopStream);
 </div>
 <div id="body">
 <hr/>
-<div id=detection_request_header>
+<div id="detection_request_header">
   Detection Request
-  &nbsp;&nbsp;
+    
   <a href="https://github.com/snowzach/doods2#detect-request" target="_blank">
-    <img src="link.png"/>
-  </a>
-  &nbsp;&nbsp;
-  <button type="button" onclick=getDetectors()>Show Configured Detectors</button>
-  &nbsp;&nbsp;
-  Detectors: <select id="detector_names" onchange=setDetectorName(event)></select>
+<img src="link.png"/>
+</a>
+    
+  <button onclick="getDetectors()" type="button">Show Configured Detectors</button>
+    
+  Detectors: <select id="detector_names" onchange="setDetectorName(event)"></select>
 </div>
 <h4></h4>
-
-<textarea id="detect_request" rows=12>
+<textarea id="detect_request" rows="12">
 {
   "id": "manual",
   "detector_name": "default",
@@ -232,24 +237,23 @@ window.addEventListener('pagehide', stopStream);
 <hr/>
 
 Image:
-<input id="file" type="file" onchange="loadFile()">
-&nbsp;&nbsp;
-<button type="button" onclick=detectImage()>Detect Image</button>
-<button type="button" onclick=detectJSON()>Detect JSON</button>
+<input id="file" onchange="loadFile()" type="file"/>
+  
+<button onclick="detectImage()" type="button">Detect Image</button>
+<button onclick="detectJSON()" type="button">Detect JSON</button>
 <hr/>
 
 URL: 
-<input id="url" type="text" id="url" value="rtsp://user:pass@hostname:554/Streaming/Channels/101/" size="100">
-<button type="button" onclick=detectUrlImage()>Detect Image</button>
-<button type="button" onclick=detectUrlJSON()>Detect JSON</button>
-<button type="button" onclick=detectUrlStream()>Detect Stream</button>
-<button type="button" onclick=stopStream()>Stop Stream</button>
+<input id="url" size="100" type="text" value="rtsp://user:pass@hostname:554/Streaming/Channels/101/"/>
+<button onclick="detectUrlImage()" type="button">Detect Image</button>
+<button onclick="detectUrlJSON()" type="button">Detect JSON</button>
+<button onclick="detectUrlStream()" type="button">Detect Stream</button>
+<button onclick="stopStream()" type="button">Stop Stream</button>
 <br/>
 Supports http://, https://, ftp:// or rtsp:// for both an image or video stream. (Detect stream willl only work with a video stream)
 <hr/>
-
-<img id="image" hidden="true"/>
-<textarea id="json" hidden="true" rows=12></textarea>
+<img hidden="true" id="image"/>
+<textarea hidden="true" id="json" rows="12"></textarea>
 </div>
 </body>
 </html>

@@ -1,15 +1,16 @@
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="no-referrer">
-  <meta http-equiv="cache-control" content="no-store, must-revalidate">
-  <meta http-equiv="pragma" content="no-cache">
-  <meta http-equiv="expires" content="0">
-  <meta name="dooods-build" content="0.1.38.2">
-  <title>Лица — диагностика и галерея</title>
-  <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="no-referrer" name="referrer"/>
+<meta content="no-store, must-revalidate" http-equiv="cache-control"/>
+<meta content="no-cache" http-equiv="pragma"/>
+<meta content="0" http-equiv="expires"/>
+<meta content="0.1.39" name="dooods-build"/>
+<title data-i18n="ui_ef4dadffcbac00">Лица — диагностика и галерея</title>
+<style>
     :root {
       color-scheme: dark;
       --bg: #111820;
@@ -185,119 +186,125 @@
     .person-btn-faces { background: #263745; border-color: #4a6273; font-size: .78rem; padding: .3rem .5rem; }
     .person-btn-faces:hover { border-color: var(--accent); background: #2b4050; }
   </style>
+<script src="./i18n.js"></script>
 </head>
 <body>
-  <header>
-    <h1>Лица — диагностика лиц</h1>
-    <!--p>Экспериментальная локальная обработка YuNet/SFace · кадры доступны только после ввода API-ключа</p-->
-  </header>
-  <main>
-    <div id="app-content">
-      <section class="panel">
-        <div class="toolbar">
-          <h2 style="margin:0">Состояние App</h2>
-          <button id="refresh-button" type="button">Обновить</button>
-        </div>
-        <div id="summary" class="summary"></div>
-        <div id="page-status" class="status" role="status" aria-live="polite"></div>
-      </section>
-
-      <nav aria-label="Разделы faces">
-        <button type="button" data-tab="captures" aria-selected="true">Кадры-кандидаты</button>
-        <button type="button" data-tab="matches" aria-selected="false">Совпадения</button>
-        <button type="button" data-tab="enroll" aria-selected="false">Галерея</button>
-        <button type="button" data-tab="log" aria-selected="false">Журнал</button>
-      </nav>
-
-      <section class="panel tab" id="tab-captures">
-        <div class="toolbar">
-          <div><h2 style="margin:0">Кольцевой буфер кадров</h2><div class="muted small">Хранятся последние 100 кадров-событий с лицами. Старые кадры и кропы удаляются автоматически.</div></div>
-          <button id="refresh-captures" type="button">Обновить кадры</button>
-          <label style="display:inline-flex;align-items:center;gap:.4rem;margin-left:.6rem;font-size:.9rem;color:var(--muted);">
-            <input type="checkbox" id="autorefresh-captures" style="accent-color:var(--accent);"> Автообновление
+<header>
+<h1 data-i18n="ui_a5ecc688ea1a05">Лица — диагностика лиц</h1>
+<!--p>Экспериментальная локальная обработка YuNet/SFace · кадры доступны только после ввода API-ключа</p-->
+</header>
+<main>
+<div id="app-content">
+<section class="panel">
+<div class="toolbar">
+<h2 data-i18n="ui_c79da6a067a34a" style="margin:0">Состояние App</h2>
+<button data-i18n="ui_603e460bf59cac" id="refresh-button" type="button">Обновить</button>
+</div>
+<div class="summary" id="summary"></div>
+<div aria-live="polite" class="status" id="page-status" role="status"></div>
+</section>
+<nav aria-label="Разделы faces" data-i18n-aria-label="ui_f7f269ef1ae2cb">
+<button aria-selected="true" data-i18n="ui_95984fe937cc4f" data-tab="captures" type="button">Кадры-кандидаты</button>
+<button aria-selected="false" data-i18n="ui_b8521d6f7312cb" data-tab="matches" type="button">Совпадения</button>
+<button aria-selected="false" data-i18n="ui_f69cb271f1e4d5" data-tab="enroll" type="button">Галерея</button>
+<button aria-selected="false" data-i18n="ui_97c459a6bb7c91" data-tab="log" type="button">Журнал</button>
+</nav>
+<section class="panel tab" id="tab-captures">
+<div class="toolbar">
+<div><h2 data-i18n="ui_4dfec7d7d47fe4" style="margin:0">Кольцевой буфер кадров</h2><div class="muted small" data-i18n="ui_986e409725a539">Хранятся последние 100 кадров-событий с лицами. Старые кадры и кропы удаляются автоматически.</div></div>
+<button data-i18n="ui_1ee752291287c8" id="refresh-captures" type="button">Обновить кадры</button>
+<label style="display:inline-flex;align-items:center;gap:.4rem;margin-left:.6rem;font-size:.9rem;color:var(--muted);">
+<input id="autorefresh-captures" style="accent-color:var(--accent);" type="checkbox"/> <span data-i18n="ui_c6f696a7572ca8">Автообновление</span>
           </label>
-        </div>
-        <div id="capture-grid" class="capture-grid"></div>
-        <div id="capture-empty" class="muted" hidden>Пока нет сохранённых кадров с лицами.</div>
-      </section>
-
-      <section class="panel tab" id="tab-log" hidden>
-        <div class="toolbar">
-          <div><h2 style="margin:0">Последние результаты анализа</h2><div class="muted small">Журнал ограничен 1000 событиями; no_face и ошибки также записываются.</div></div>
-          <button id="refresh-log" type="button">Обновить журнал</button>
-        </div>
-        <div id="log-list" class="log-list"></div>
-        <div id="log-empty" class="muted" hidden>Записей пока нет.</div>
-      </section>
-
-      <section class="panel tab" id="tab-enroll" hidden>
-        <h2>Галерея</h2>
-        <p class="muted">Управление людьми и образцами. Чтобы добавить образец, откройте диагностику кадра-кандидата.</p>
-        <div class="row">
-          <input class="grow" id="new-person-name" type="text" maxlength="128" placeholder="Имя нового человека" aria-label="Имя нового человека">
-          <button id="create-person" type="button">Создать человека</button>
-        </div>
-        <div id="gallery-status" class="status" role="status" aria-live="polite"></div>
-        <div id="gallery-list" class="muted">Загрузка…</div>
-      </section>
-
-      <section class="panel tab" id="tab-matches" hidden>
-        <div class="toolbar">
-          <div><h2 style="margin:0">Совпадения лиц</h2><div class="muted small">Только кадры с подтверждённым совпадением (состояние matched). Новые сверху, старые удаляются автоматически (макс. 30 кадров).</div></div>
-          <button id="refresh-matches" type="button">Обновить</button>
-          <button id="rematch-matches" type="button">Проверить на совпадения</button>
-          <label style="display:inline-flex;align-items:center;gap:.4rem;margin-left:.6rem;font-size:.9rem;color:var(--muted);">
-            <input type="checkbox" id="autorefresh-matches" style="accent-color:var(--accent);"> Автообновление
+</div>
+<div class="capture-grid" id="capture-grid"></div>
+<div class="muted" data-i18n="ui_4944fa0a9f872e" hidden="" id="capture-empty">Пока нет сохранённых кадров с лицами.</div>
+</section>
+<section class="panel tab" hidden="" id="tab-log">
+<div class="toolbar">
+<div><h2 data-i18n="ui_9ffbd56eb5063a" style="margin:0">Последние результаты анализа</h2><div class="muted small" data-i18n="ui_6ed30011f67868">Журнал ограничен 1000 событиями; no_face и ошибки также записываются.</div></div>
+<button data-i18n="ui_f0616e1e0a5a8f" id="refresh-log" type="button">Обновить журнал</button>
+</div>
+<div class="log-list" id="log-list"></div>
+<div class="muted" data-i18n="ui_5e1e0ac2d35be9" hidden="" id="log-empty">Записей пока нет.</div>
+</section>
+<section class="panel tab" hidden="" id="tab-enroll">
+<h2 data-i18n="ui_f69cb271f1e4d5">Галерея</h2>
+<p class="muted" data-i18n="ui_c66db03e79e577">Управление людьми и образцами. Чтобы добавить образец, откройте диагностику кадра-кандидата.</p>
+<div class="row">
+<input aria-label="Имя нового человека" class="grow" data-i18n-aria-label="ui_1f460f4d89991f" data-i18n-placeholder="ui_1f460f4d89991f" id="new-person-name" maxlength="128" placeholder="Имя нового человека" type="text"/>
+<button data-i18n="ui_11b629491cb960" id="create-person" type="button">Создать человека</button>
+</div>
+<div aria-live="polite" class="status" id="gallery-status" role="status"></div>
+<div class="muted" data-i18n="ui_db491ef5033fe0" id="gallery-list">Загрузка…</div>
+</section>
+<section class="panel tab" hidden="" id="tab-matches">
+<div class="toolbar">
+<div><h2 data-i18n="ui_24d9a43d22868c" style="margin:0">Совпадения лиц</h2><div class="muted small" data-i18n="ui_39e8b7cedd3c3f">Только кадры с подтверждённым совпадением (состояние matched). Новые сверху, старые удаляются автоматически (макс. 30 кадров).</div></div>
+<button data-i18n="ui_603e460bf59cac" id="refresh-matches" type="button">Обновить</button>
+<button data-i18n="ui_47febd325a6a14" id="rematch-matches" type="button">Проверить на совпадения</button>
+<label style="display:inline-flex;align-items:center;gap:.4rem;margin-left:.6rem;font-size:.9rem;color:var(--muted);">
+<input id="autorefresh-matches" style="accent-color:var(--accent);" type="checkbox"/> <span data-i18n="ui_c6f696a7572ca8">Автообновление</span>
           </label>
-        </div>
-        <div id="match-grid" class="capture-grid"></div>
-        <div id="match-empty" class="muted" hidden>Совпадений пока нет.</div>
-      </section>
-    </div>
-    <!--p class="footer-note">Alpha: данные остаются локально в App. Не используется для управления замком. Не публикуйте API-ключ и не проверяйте на производственной Raspberry Pi.</p-->
-    <p class="footer-note" id="build-info">сборка: —</p>
-  </main>
-
-  <div class="modal-overlay" id="match-modal">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <button type="button" class="modal-close" id="modal-close" aria-label="Закрыть">×</button>
-      <div class="modal-head"><h3 id="modal-title">Диагностика кадра</h3><div class="modal-subtitle">Детекция, выравнивание и сравнение с галереей</div></div>
-      <div class="modal-meta" id="modal-frame-meta"></div>
-      <div class="modal-tabs" id="modal-tabs" role="tablist" aria-label="Лица на кадре"></div>
-      <div class="modal-content" id="modal-content" role="tabpanel"></div>
-      <details id="modal-enroll" class="modal-details modal-enroll" hidden>
-        <summary>Добавить лицо в галерею</summary>
-        <div class="modal-enroll-body">
-        <p id="selection-meta" class="muted small"></p>
-        <div class="field"><label for="person-select">Человек</label>
-          <select id="person-select"><option value="">Загрузка…</option></select>
-        </div>
-        <label class="confirm"><input id="confirm-enrollment" type="checkbox"><span>Я проверил(а) выбранное лицо и подтверждаю добавление образца этому человеку.</span></label>
-        <button id="enroll-button" class="primary" type="button" disabled>Добавить образец</button>
-        <p class="muted small">Кадр будет повторно проанализирован. В галерею сохраняются embedding и метаданные; исходный кроп лица может быть сохранён отдельно для просмотра.</p>
-        <div id="enroll-status" class="status" role="status" aria-live="polite"></div>
-        </div>
-      </details>
-      <div class="modal-footer"><span>Данные диагностики кадра</span><button type="button" id="modal-footer-close">Закрыть</button></div>
-    </div>
-  </div>
-  <div class="modal-zoom" id="modal-zoom" role="dialog" aria-modal="true" aria-label="Увеличенное изображение" hidden>
-    <button type="button" id="modal-zoom-close" aria-label="Закрыть изображение">×</button>
-    <img id="modal-zoom-image" alt=""><span id="modal-zoom-caption"></span>
-    <a id="modal-zoom-download" download>Скачать изображение</a>
-  </div>
-  <div class="person-modal-overlay" id="person-faces-modal">
-    <div class="person-modal" role="dialog" aria-modal="true" aria-label="Эталонные кадры персоны">
-      <button type="button" class="person-modal-close" id="person-faces-modal-close" aria-label="Закрыть">×</button>
-      <div class="person-modal-head">
-        <h3 id="person-faces-modal-title">Эталонные кадры</h3>
-      </div>
-      <div id="person-faces-grid" class="person-faces-grid"></div>
-      <p id="person-faces-empty" class="person-face-meta" hidden>Эталонных кадров нет.</p>
-    </div>
-  </div>
-  <script>
+</div>
+<div class="capture-grid" id="match-grid"></div>
+<div class="muted" data-i18n="ui_bdf6fd5759a0b4" hidden="" id="match-empty">Совпадений пока нет.</div>
+</section>
+</div>
+<!--p class="footer-note">Alpha: данные остаются локально в App. Не используется для управления замком. Не публикуйте API-ключ и не проверяйте на производственной Raspberry Pi.</p-->
+<p class="footer-note" data-i18n="ui_37c92b8e26c6b5" id="build-info">сборка: —</p>
+</main>
+<div class="modal-overlay" id="match-modal">
+<div aria-labelledby="modal-title" aria-modal="true" class="modal" role="dialog">
+<button aria-label="Закрыть" class="modal-close" data-i18n-aria-label="ui_a7a4033657e89f" id="modal-close" type="button">×</button>
+<div class="modal-head"><h3 data-i18n="ui_8c02b49cc9a036" id="modal-title">Диагностика кадра</h3><div class="modal-subtitle" data-i18n="ui_a851d9342f5ce7">Детекция, выравнивание и сравнение с галереей</div></div>
+<div class="modal-meta" id="modal-frame-meta"></div>
+<div aria-label="Лица на кадре" class="modal-tabs" data-i18n-aria-label="ui_61d6ff1a24dfbc" id="modal-tabs" role="tablist"></div>
+<div class="modal-content" id="modal-content" role="tabpanel"></div>
+<details class="modal-details modal-enroll" hidden="" id="modal-enroll">
+<summary data-i18n="ui_65605f0bf8468f">Добавить лицо в галерею</summary>
+<div class="modal-enroll-body">
+<p class="muted small" id="selection-meta"></p>
+<div class="field"><label data-i18n="ui_bcb4b765448b13" for="person-select">Человек</label>
+<select id="person-select"><option data-i18n="ui_db491ef5033fe0" value="">Загрузка…</option></select>
+</div>
+<label class="confirm"><input id="confirm-enrollment" type="checkbox"/><span data-i18n="ui_7ab34cdb752316">Я проверил(а) выбранное лицо и подтверждаю добавление образца этому человеку.</span></label>
+<button class="primary" data-i18n="ui_8d1182d87b592c" disabled="" id="enroll-button" type="button">Добавить образец</button>
+<p class="muted small" data-i18n="ui_a521c582e60daa">Кадр будет повторно проанализирован. В галерею сохраняются embedding и метаданные; исходный кроп лица может быть сохранён отдельно для просмотра.</p>
+<div aria-live="polite" class="status" id="enroll-status" role="status"></div>
+</div>
+</details>
+<details class="modal-details modal-enroll" hidden="" id="modal-exclude">
+<summary data-i18n="ui_fb5a2f5afeec7a">Это не этот человек</summary>
+<div class="modal-enroll-body">
+<p class="muted small" id="exclude-person"></p>
+<p class="muted small" data-i18n="ui_e7fbb228652ac8">Сохраняется отрицательный образец только для указанного человека. При сходстве не ниже общего порога SFace будущий конфликт станет неоднозначным. Требуется сохранённый кадр-кандидат.</p>
+<label class="confirm"><input id="confirm-exclusion" type="checkbox"/><span data-i18n="ui_ed621890c97fec">Я проверил(а) лицо и подтверждаю, что это не указанный человек.</span></label>
+<button data-i18n="ui_5ae9294f049ad0" disabled="" id="exclude-button" type="button">Сохранить исключение</button>
+<div aria-live="polite" class="status" id="exclude-status" role="status"></div>
+</div>
+</details>
+<div class="modal-footer"><span data-i18n="ui_447fcfcecb1b5e">Данные диагностики кадра</span><button data-i18n="ui_a7a4033657e89f" id="modal-footer-close" type="button">Закрыть</button></div>
+</div>
+</div>
+<div aria-label="Увеличенное изображение" aria-modal="true" class="modal-zoom" data-i18n-aria-label="ui_642f7240e278e4" hidden="" id="modal-zoom" role="dialog">
+<button aria-label="Закрыть изображение" data-i18n-aria-label="ui_7641cc994b4be4" id="modal-zoom-close" type="button">×</button>
+<img alt="" id="modal-zoom-image"/><span id="modal-zoom-caption"></span>
+<a data-i18n="ui_c506a6b96cdc76" download="" id="modal-zoom-download">Скачать изображение</a>
+</div>
+<div class="person-modal-overlay" id="person-faces-modal">
+<div aria-label="Эталонные кадры персоны" aria-modal="true" class="person-modal" data-i18n-aria-label="ui_ab1d96e1727d71" role="dialog">
+<button aria-label="Закрыть" class="person-modal-close" data-i18n-aria-label="ui_a7a4033657e89f" id="person-faces-modal-close" type="button">×</button>
+<div class="person-modal-head">
+<h3 data-i18n="ui_379eea6c0e4884" id="person-faces-modal-title">Эталонные кадры</h3>
+</div>
+<div class="person-faces-grid" id="person-faces-grid"></div>
+<p class="person-face-meta" data-i18n="ui_afa403269bb691" hidden="" id="person-faces-empty">Эталонных кадров нет.</p>
+</div>
+</div>
+<script>
     "use strict";
+localizeStatic();
     function getIngressContext() {
       const pathParts = window.location.pathname.split("/").filter(Boolean);
       const appIndex = pathParts.findIndex(
@@ -343,9 +350,9 @@
       if (!csrfPromise) {
         csrfPromise = fetch(apiUrl("faces/csrf"), {cache: "no-store", credentials: "same-origin"})
           .then(async response => {
-            if (!response.ok) throw new Error("Не удалось подтвердить защищённый доступ Ingress");
+            if (!response.ok) throw new Error(tr("ui_8429220e32c20f"));
             const data = await response.json();
-            if (typeof data.token !== "string") throw new Error("Некорректный ответ защиты Ingress");
+            if (typeof data.token !== "string") throw new Error(tr("ui_6ddf71f056370d"));
             return data.token;
           }).catch(error => { csrfPromise = null; throw error; });
       }
@@ -371,7 +378,7 @@
       if (!response.ok) {
         if (response.status === 403) csrfPromise = null;
         const detail = payload && typeof payload === "object" ? payload.detail : payload;
-        throw new Error(detail || `HTTP ${response.status}`);
+        throw new Error(localizeError(detail || `HTTP ${response.status}`));
       }
       return payload;
     }
@@ -384,7 +391,7 @@
       if (!response.ok) {
         let detail = `HTTP ${response.status}`;
         try { const body = await response.json(); detail = body.detail || detail; } catch (_) {}
-        throw new Error(detail);
+        throw new Error(localizeError(detail));
       }
       const url = URL.createObjectURL(await response.blob());
       state.objectUrls.push(url);
@@ -418,12 +425,12 @@
     async function loadBuildInfo() {
       const target = $("build-info");
       if (!target) return;
-      target.textContent = `сборка страницы: ${PAGE_BUILD}`;
+      target.textContent = tr("ui_90dc7c69c12edb", [PAGE_BUILD]);
       try {
         const info = await apiRequest("capabilities");
-        target.textContent = `сборка страницы: ${PAGE_BUILD} · App ${info.app_version ?? "?"} · API ${info.api_version ?? "?"}`;
+        target.textContent = tr("ui_19b38e16ec86ed", [PAGE_BUILD, info.app_version ?? "?", info.api_version ?? "?"]);
       } catch (error) {
-        target.textContent = `сборка страницы: ${PAGE_BUILD} · App недоступен (${error.message})`;
+        target.textContent = tr("ui_dc927978744f4a", [PAGE_BUILD, error.message]);
       }
     }
 
@@ -431,12 +438,12 @@
       const result = await apiRequest("faces/debug/status");
       const summary = $("summary");
       summary.replaceChildren();
-      addMetric(summary, "Модели YuNet/SFace", result.model.state);
-      addMetric(summary, "Порог YuNet", result.model.yunet_score_threshold);
-      addMetric(summary, "Кадров в буфере", `${result.storage.captures}/${result.storage.max_captures}`);
-      addMetric(summary, "Записей журнала", `${result.storage.log_entries}/${result.storage.max_log_entries}`);
-      addMetric(summary, "Галерея", result.gallery_enabled ? "доступна" : "недоступна");
-      addMetric(summary, "Совпадений в буфере", `${result.storage.matches}/${result.storage.max_matches}`);
+      addMetric(summary, tr("ui_797e1ae330bdec"), result.model.state);
+      addMetric(summary, tr("ui_e19bf4c1deaf58"), result.model.yunet_score_threshold);
+      addMetric(summary, tr("ui_b00c101649d2f8"), `${result.storage.captures}/${result.storage.max_captures}`);
+      addMetric(summary, tr("ui_48444227e7cdb3"), `${result.storage.log_entries}/${result.storage.max_log_entries}`);
+      addMetric(summary, tr("ui_f69cb271f1e4d5"), result.gallery_enabled ? tr("ui_0914bcae770beb") : tr("ui_bda5fc4dd1027e"));
+      addMetric(summary, tr("ui_6db0e0a16579bf"), `${result.storage.matches}/${result.storage.max_matches}`);
     }
 
     async function loadCaptures() {
@@ -449,15 +456,19 @@
       for (const capture of state.captures) {
         const card = document.createElement("article");
         card.className = "capture candidate-card";
+        const matchStates = [capture.match, ...(Array.isArray(capture.matches) ? capture.matches : [])]
+          .filter(item => item && typeof item === "object").map(item => item.state);
+        if (matchStates.includes("matched")) card.classList.add("matched");
+        else if (matchStates.includes("ambiguous")) card.classList.add("ambiguous");
         card.dataset.captureId = capture.capture_id;
         card.setAttribute("role", "button");
         card.setAttribute("tabindex", "0");
         const time = formatTime(capture.occurred_at);
-        card.setAttribute("aria-label", `Открыть диагностику кадра от ${time}`);
+        card.setAttribute("aria-label", tr("ui_9152cc82a1d96b", [time]));
         const heading = document.createElement("h3");
         heading.textContent = time;
         const full = document.createElement("img");
-        full.alt = "Полный кадр с найденным лицом";
+        full.alt = tr("ui_134a13561009e7");
         full.loading = "lazy";
         card.append(heading, full);
         card.addEventListener("click", () => openMatchModal(capture, true));
@@ -471,7 +482,7 @@
         try {
           full.src = await apiImage(`faces/debug/captures/${capture.capture_id}/image?kind=frame`);
         } catch (error) {
-          full.alt = `Кадр недоступен: ${error.message}`;
+          full.alt = tr("ui_3a645219b9ffa0", [error.message]);
         }
       }
     }
@@ -512,15 +523,15 @@
     const PAGE_BUILD = (document.querySelector('meta[name="dooods-build"]') || {}).content || "?";
 
     const MATCH_STATE_LABELS = {
-      matched: "совпадение",
-      ambiguous: "неоднозначно",
-      unknown: "неизвестно",
+      matched: tr("ui_84154f194c2f62"),
+      ambiguous: tr("ui_49e7230fbcde81"),
+      unknown: tr("ui_222b4bc59fe8c5"),
     };
 
     const MATCH_STATE_PILLS = {
-      matched: "совпадение",
-      ambiguous: "неоднозначно",
-      unknown: "неизвестно",
+      matched: tr("ui_84154f194c2f62"),
+      ambiguous: tr("ui_49e7230fbcde81"),
+      unknown: tr("ui_222b4bc59fe8c5"),
     };
 
     function formatPercent(value) {
@@ -605,12 +616,12 @@
       const button = document.createElement("button"); button.className = "modal-image-button"; button.type = "button";
       if (url) {
         const img = document.createElement("img"); img.src = url; img.alt = title; button.append(img);
-        button.setAttribute("aria-label", `Увеличить: ${title}`);
+        button.setAttribute("aria-label", tr("ui_3376e47e41b5a9", [title]));
         button.addEventListener("click", () => openModalZoom(url, title, filename));
-      } else { button.disabled = true; button.textContent = "Недоступно"; }
+      } else { button.disabled = true; button.textContent = tr("ui_2d953dfbc566e8"); }
       const foot = document.createElement("div"); foot.className = "modal-tile-foot";
       const text = document.createElement("span"); text.textContent = description; foot.append(text);
-      if (url) { const link = document.createElement("a"); link.href = url; link.download = filename; link.textContent = "↓"; link.setAttribute("aria-label", `Скачать: ${title}`); foot.append(link); }
+      if (url) { const link = document.createElement("a"); link.href = url; link.download = filename; link.textContent = "↓"; link.setAttribute("aria-label", tr("ui_92ed6f5a9be93d", [title])); foot.append(link); }
       tile.append(head, button, foot); return tile;
     }
     function modalStat(title, value, detail) {
@@ -651,7 +662,7 @@
     async function renderModalFace(capture, entry, session, fromCandidates, faceConfirmed) {
       const revision = ++modalRender;
       const content = $("modal-content");
-      content.replaceChildren(); content.textContent = "Загрузка диагностики…";
+      content.replaceChildren(); content.textContent = tr("ui_a433d7bb1b5272");
       const face = entry.face, match = entry.match, index = face?.face_index;
       const hasFace = Number.isInteger(index);
       const wasRematched = [capture.match, ...(Array.isArray(capture.matches) ? capture.matches : [])]
@@ -667,45 +678,54 @@
       const marked = hasFace ? await modalLandmarkCache.get(index) : null;
       if (session !== modalSession || revision !== modalRender) return;
       const heading = document.createElement("div"); heading.className = "modal-strip-head";
-      const label = document.createElement("strong"); label.textContent = hasFace ? `Изображения лица ${index + 1}` : "Результат без привязки к сохранённому лицу";
-      const hint = document.createElement("span"); hint.textContent = "Нажмите на изображение, чтобы увеличить"; heading.append(label, hint);
+      const label = document.createElement("strong"); label.textContent = hasFace ? tr("ui_e68f7cad6e0a4e", [index + 1]) : tr("ui_2ebf22b43dd16f");
+      const hint = document.createElement("span"); hint.textContent = tr("ui_766b256924a267"); heading.append(label, hint);
       const strip = document.createElement("div"); strip.className = "modal-strip";
       const box = face?.bbox || {};
-      const illumination = {applied:"Компенсация применена", disabled:"Компенсация выключена", not_applied:"Компенсация не применена"};
+      const illumination = {applied:tr("ui_4894a785ebe1ba"), disabled:tr("ui_f0017d3add8a35"), not_applied:tr("ui_ab915b3cd06ff3")};
       strip.append(
-        modalTile("01  Исходный кроп", crop, hasFace ? `${box.width ?? "—"} × ${box.height ?? "—"} px` : "Лицо не сопоставлено", `face-${(index ?? 0) + 1}.jpg`),
-        modalTile("02  Ориентиры YuNet", marked, "Исходная рамка и 5 ориентиров", `yunet-${(index ?? 0) + 1}.png`),
-        modalTile("03  До компенсации", before, "После выравнивания", `face-before-${(index ?? 0) + 1}.jpg`),
-        modalTile("04  Вход SFace", sface, illumination[match?.illumination_status] || "Состояние неизвестно", `face-sface-${(index ?? 0) + 1}.jpg`),
-        modalTile("05  Эталон", reference, reference ? (match?.person_name || "Образец") : "Эталон недоступен", `face-reference-${(index ?? 0) + 1}.jpg`),
+        modalTile(tr("ui_4175cad65c8d8e"), crop, hasFace ? `${box.width ?? "—"} × ${box.height ?? "—"} px` : tr("ui_cb78e5745a6d21"), `face-${(index ?? 0) + 1}.jpg`),
+        modalTile(tr("ui_29f7afb09f19de"), marked, tr("ui_736984195d8703"), `yunet-${(index ?? 0) + 1}.png`),
+        modalTile(tr("ui_34ad49d1fdd8cd"), before, tr("ui_45eda2dbb67408"), `face-before-${(index ?? 0) + 1}.jpg`),
+        modalTile(tr("ui_30096491fb2f5d"), sface, illumination[match?.illumination_status] || tr("ui_65e3ead9dd5505"), `face-sface-${(index ?? 0) + 1}.jpg`),
+        modalTile(tr("ui_968109db29a1d9"), reference, reference ? (match?.person_name || tr("ui_f03eb1922fa4fa")) : tr("ui_7d1e110282d286"), `face-reference-${(index ?? 0) + 1}.jpg`),
       );
       const stats = document.createElement("div"); stats.className = "modal-stats";
       const score = face?.score ?? match?.yunet_score;
-      stats.append(modalStat("Детекция лица", formatNumber(score, 3), `Порог ${formatNumber(match?.yunet_score_threshold ?? capture.yunet_score_threshold, 3)} · рамка ${box.width ?? "—"} × ${box.height ?? "—"} px`));
-      stats.append(modalStat("Сравнение с галереей", formatPercent(match?.sface_best_similarity ?? match?.similarity), `${MATCH_STATE_LABELS[match?.state] || (match ? match.state || "Нет результата" : "Результат недоступен")} · порог ${formatNumber(match?.sface_threshold, 3)} · ${match?.person_name || "персона не определена"}`));
+      stats.append(modalStat(tr("ui_a262e7682defad"), formatNumber(score, 3), tr("ui_d51aebbe34bb28", [formatNumber(match?.yunet_score_threshold ?? capture.yunet_score_threshold, 3), box.width ?? "—", box.height ?? "—"])));
+      stats.append(modalStat(tr("ui_6b6ebdfba39e62"), formatPercent(match?.sface_best_similarity ?? match?.similarity), tr("ui_233f4ab32b4082", [MATCH_STATE_LABELS[match?.state] || (match ? match.state || tr("ui_7c1c1ff3af7399") : tr("ui_887e479d9a83db")), formatNumber(match?.sface_threshold, 3), match?.person_name || tr("ui_ae01e7260a8a8c")])));
       const details = document.createElement("details"); details.className = "modal-details";
-      const summary = document.createElement("summary"); summary.textContent = "Технические подробности · YuNet, SFace, параметры кадра";
+      const summary = document.createElement("summary"); summary.textContent = tr("ui_6405e04fd84f33");
       const diag = document.createElement("div"); diag.className = "modal-diag";
       const src = match || {};
       diag.append(
-        modalDiagnosticGroup("YuNet — детекция лица", [["Порог score", formatNumber(src.yunet_score_threshold ?? capture.yunet_score_threshold, 3)], ["Лиц найдено", capture.faces_detected ?? "—"], ["Score лица", formatNumber(score, 3)], ["BBox X", box.x], ["BBox Y", box.y], ["BBox W", box.width], ["BBox H", box.height]]),
-        modalDiagnosticGroup("SFace — сравнение с галереей", [["Состояние", MATCH_STATE_LABELS[src.state] || src.state || "Нет результата"], ["Лучшее сходство", formatPercent(src.sface_best_similarity ?? src.similarity)], ["Порог сходства", formatNumber(src.sface_threshold, 3)], ["Лучший другой человек", src.sface_other_person], ["Его сходство", formatPercent(src.sface_second_best_similarity)], ["Отрыв", formatNumber(src.sface_similarity_gap, 3)], ["Минимальный отрыв", formatNumber(src.sface_min_gap, 3)], ["Образец", Number.isInteger(src.sface_sample_index) ? `${src.sface_sample_index + 1} из ${src.sface_samples_total ?? "?"}` : "—"], ["Инференс match", src.match_inference_ms == null ? "—" : `${src.match_inference_ms} ms`], ["Компенсация", illumination[src.illumination_status] || "—"]]),
-        modalDiagnosticGroup("Кадр", [["Камера", capture.source_id], ["Время", formatTime(capture.occurred_at)], ["Инференс кадра", capture.inference_ms == null ? "—" : `${capture.inference_ms} ms`], ["Capture ID", capture.capture_id], ["Обработано лиц", capture.faces_processed], ["Ошибок", capture.faces_failed], ["Лимит", capture.faces_limit]]),
+        modalDiagnosticGroup(tr("ui_d30265147ba317"), [[tr("ui_92cf8d496f85e3"), formatNumber(src.yunet_score_threshold ?? capture.yunet_score_threshold, 3)], [tr("ui_31659861dc0d1a"), capture.faces_detected ?? "—"], [tr("ui_64cb10076ca016"), formatNumber(score, 3)], ["BBox X", box.x], ["BBox Y", box.y], ["BBox W", box.width], ["BBox H", box.height]]),
+        modalDiagnosticGroup(tr("ui_5b9c8b268acb7f"), [[tr("ui_ca285db3dd751e"), MATCH_STATE_LABELS[src.state] || src.state || tr("ui_7c1c1ff3af7399")], [tr("ui_331bbcfd35cb53"), formatPercent(src.sface_best_similarity ?? src.similarity)], [tr("ui_9d0ed00ab489c4"), formatNumber(src.sface_threshold, 3)], [tr("ui_51b4280d2d833e"), src.sface_other_person], [tr("ui_b896bf1336f459"), formatPercent(src.sface_second_best_similarity)], [tr("ui_140fbeb6a53821"), formatNumber(src.sface_similarity_gap, 3)], [tr("ui_3a9ed3005c2728"), formatNumber(src.sface_min_gap, 3)], [tr("ui_f03eb1922fa4fa"), Number.isInteger(src.sface_sample_index) ? tr("ui_fc1f026b56666f", [src.sface_sample_index + 1, src.sface_samples_total ?? "?"]) : "—"], [tr("ui_cfa1bfb9ea0e92"), src.match_inference_ms == null ? "—" : `${src.match_inference_ms} ms`], [tr("ui_12ddbf98735ffa"), illumination[src.illumination_status] || "—"]]),
+        modalDiagnosticGroup(tr("ui_0216bc169a558f"), [[tr("ui_ac9b1450af7aec"), capture.source_id], [tr("ui_6711f073ab8b7d"), formatTime(capture.occurred_at)], [tr("ui_d11a9ce2a8a2cb"), capture.inference_ms == null ? "—" : `${capture.inference_ms} ms`], ["Capture ID", capture.capture_id], [tr("ui_0468380cab90c2"), capture.faces_processed], [tr("ui_432dad241905e1"), capture.faces_failed], [tr("ui_a84a137cff117d"), capture.faces_limit]]),
       );
+      if (src.negative_similarity != null) {
+        diag.append(modalDiagnosticGroup(tr("ui_6879be315445f3"), [[tr("ui_331bbcfd35cb53"), formatPercent(src.negative_similarity)], [tr("ui_3e73d56ba892b3"), formatNumber(src.negative_threshold, 3)], [tr("ui_442e7ad5479655"), src.ambiguity_reason === "negative_sample" ? tr("ui_277d5af81e78d7") : tr("ui_81fdad719c8613")]]));
+      }
       details.append(summary, diag); content.replaceChildren(heading, strip, stats, details);
       if (fromCandidates && hasFace && !crop) {
         const hint = document.createElement("p"); hint.className = "muted small";
-        hint.textContent = "Изображение лица недоступно. Регистрация невозможна без визуальной проверки.";
+        hint.textContent = tr("ui_337a52f063808d");
         content.append(hint);
       }
       if (fromCandidates && hasFace && crop && !faceConfirmed) {
         const hint = document.createElement("p"); hint.className = "muted small";
-        hint.textContent = "Для регистрации явно выберите нужное лицо на вкладке выше.";
+        hint.textContent = tr("ui_ede7b3f5a4d72d");
         content.append(hint);
+      }
+      if (hasFace && crop && faceConfirmed && match?.person_id && ["matched", "ambiguous"].includes(match.state)) {
+        state.exclusion = {captureId: capture.capture_id, faceIndex: index, personId: match.person_id};
+        $("exclude-person").textContent = tr("ui_5a3b82edff255c", [index + 1, match.person_name || tr("ui_3ee7a90d4ec1a8")]);
+        $("modal-exclude").hidden = false;
+        updateExcludeButton();
       }
       if (fromCandidates && hasFace && crop && faceConfirmed) {
         state.selected = { captureId: capture.capture_id, faceIndex: index };
-        $("selection-meta").textContent = `Кадр ${formatTime(capture.occurred_at)} · лицо ${index + 1} · ${box.width ?? "—"} × ${box.height ?? "—"} px`;
+        $("selection-meta").textContent = tr("ui_5d3e5710e9d293", [formatTime(capture.occurred_at), index + 1, box.width ?? "—", box.height ?? "—"]);
         $("modal-enroll").hidden = false;
         updateEnrollButton();
       }
@@ -715,9 +735,9 @@
       const session = modalSession;
       const entries = modalFaceEntries(capture);
       const tabs = $("modal-tabs"); tabs.replaceChildren();
-      $("modal-title").textContent = `Диагностика кадра · ${Array.isArray(capture.faces) ? capture.faces.length : 0} лиц`;
+      $("modal-title").textContent = tr("ui_4cb058280b5f23", [Array.isArray(capture.faces) ? capture.faces.length : 0]);
       const meta = $("modal-frame-meta"); meta.replaceChildren();
-      for (const value of [`Камера: ${capture.source_id || "—"}`, `Время: ${formatTime(capture.occurred_at)}`, `Инференс: ${capture.inference_ms == null ? "—" : capture.inference_ms + " ms"}`, `ID: ${capture.capture_id || "—"}`]) {
+      for (const value of [tr("ui_2adbddf5ea94ab", [capture.source_id || "—"]), tr("ui_80a3a4fe7a1c23", [formatTime(capture.occurred_at)]), tr("ui_58a9ac1e5629eb", [capture.inference_ms == null ? "—" : capture.inference_ms + " ms"]), `ID: ${capture.capture_id || "—"}`]) {
         const span = document.createElement("span"); span.textContent = value; meta.append(span);
       }
       $("match-modal").classList.add("shown");
@@ -727,6 +747,12 @@
       const buttons = [];
       function select(i, faceConfirmed = true) {
         state.selected = null;
+        state.exclusion = null;
+        $("modal-exclude").hidden = true;
+        $("modal-exclude").open = false;
+        $("confirm-exclusion").checked = false;
+        setStatus("exclude-status", "");
+        updateExcludeButton();
         $("modal-enroll").hidden = true;
         $("modal-enroll").open = false;
         $("confirm-enrollment").checked = false;
@@ -742,8 +768,8 @@
           modalImage(modalImagePaths(capture, "face", entry.face.face_index), session).then(url => { if (url && session === modalSession) img.src = url; });
         }
         const text = document.createElement("span");
-        text.textContent = entry.face ? `Лицо ${entry.face.face_index + 1}` : "Без привязки";
-        const status = document.createElement("small"); status.textContent = MATCH_STATE_LABELS[entry.match?.state] || entry.match?.state || "Нет результата";
+        text.textContent = entry.face ? tr("ui_b0cab1e30461be", [entry.face.face_index + 1]) : tr("ui_9d43b7c6f8c432");
+        const status = document.createElement("small"); status.textContent = MATCH_STATE_LABELS[entry.match?.state] || entry.match?.state || tr("ui_7c1c1ff3af7399");
         text.append(status); button.append(text); button.addEventListener("click", () => select(i));
         button.addEventListener("keydown", event => {
           if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
@@ -757,7 +783,7 @@
     async function openPersonFacesModal(person) {
       const overlay = $("person-faces-modal");
       overlay.classList.add("shown");
-      $("person-faces-modal-title").textContent = `Эталонные кадры — ${person.name}`;
+      $("person-faces-modal-title").textContent = tr("ui_f7f7413c3e7be3", [person.name]);
       $("person-faces-grid").replaceChildren();
       $("person-faces-empty").hidden = true;
       state.currentPersonForFaces = person.id;
@@ -777,45 +803,45 @@
           item.className = "person-face-item";
           if (sample.has_image) {
             const img = document.createElement("img");
-            img.alt = `Эталон ${String(sample.id).slice(0, 6)}`;
+            img.alt = `${sample.kind === "negative" ? tr("ui_c4aad154f714b8") : tr("ui_f0994838fe0745")} ${String(sample.id).slice(0, 6)}`;
             try {
               img.src = await apiImage(`faces/debug/persons/${encodeURIComponent(personId)}/faces/${encodeURIComponent(sample.id)}/image`);
             } catch (e) {
-              img.alt = `Не удалось загрузить: ${String(e.message)}`;
+              img.alt = tr("ui_fec4c4c4022a08", [String(e.message)]);
             }
             item.append(img);
           } else {
             const stub = document.createElement("img");
             stub.className = "person-face-stub img";
-            stub.alt = "Без изображения";
+            stub.alt = tr("ui_593db5563cd79a");
             stub.src = apiUrl("icons/person-placeholder.png");
             item.append(stub);
           }
           const del = document.createElement("button");
           del.type = "button";
           del.className = "person-face-btn-delete";
-          del.textContent = "Удалить";
-          del.title = "Удалить образец из галереи";
+          del.textContent = tr("ui_be99b13612015a");
+          del.title = tr("ui_107dac1ef6f95e");
           del.addEventListener("click", async (ev) => {
             ev.stopPropagation();
-            if (!window.confirm("Удалить этот образец персоны из галереи?")) return;
+            if (!window.confirm(tr("ui_7d9246cfa2149b"))) return;
             try {
               await apiRequest(`faces/debug/persons/${encodeURIComponent(personId)}/faces/${encodeURIComponent(sample.id)}`, { method: "DELETE" });
               await loadPersonFaces();
               await loadPeople();
-              setStatus("gallery-status", "Образец удалён из галереи.", "good");
+              setStatus("gallery-status", tr("ui_b8d9b902cdb59c"), "good");
             } catch (e) {
-              setStatus("gallery-status", `Не удалось удалить: ${String(e.message)}`, "bad");
+              setStatus("gallery-status", tr("ui_4cc049e17f95d2", [String(e.message)]), "bad");
             }
           });
           const meta = document.createElement("div");
           meta.className = "person-face-meta";
-          meta.textContent = `${String(sample.id).slice(0, 8)}… · ${formatTime(sample.confirmed_at)}`;
+          meta.textContent = `${sample.kind === "negative" ? tr("ui_c4aad154f714b8") : tr("ui_f0994838fe0745")} · ${String(sample.id).slice(0, 8)}… · ${formatTime(sample.confirmed_at)}`;
           item.append(del, meta);
           grid.append(item);
         }
       } catch (e) {
-        $("person-faces-empty").textContent = `Ошибка загрузки: ${String(e.message)}`;
+        $("person-faces-empty").textContent = tr("ui_810d3f901cb943", [String(e.message)]);
         $("person-faces-empty").hidden = false;
       }
     }
@@ -828,19 +854,19 @@
     function closeMatchModal() {
       const overlay = $("match-modal");
       overlay.classList.remove("shown");
-      ++modalSession; ++modalRender; state.selected = null; $("modal-enroll").hidden = true; $("confirm-enrollment").checked = false; updateEnrollButton(); closeModalZoom();
+      ++modalSession; ++modalRender; state.selected = null; state.exclusion = null; $("modal-exclude").hidden = true; $("confirm-exclusion").checked = false; updateExcludeButton(); $("modal-enroll").hidden = true; $("confirm-enrollment").checked = false; updateEnrollButton(); closeModalZoom();
       revokeModalUrls();
     }
 
     const CAPTURE_STATUS_LABELS = {
-      saved: "кадр сохранён",
-      queued: "в очереди",
-      saving: "запись…",
-      save_failed: "ошибка записи",
-      queue_full: "очередь переполнена",
-      too_large: "кадр больше лимита",
-      image_unavailable: "кадр недоступен",
-      below_min_size: "лицо меньше min_face",
+      saved: tr("ui_14471a023084fd"),
+      queued: tr("ui_f8ba02ed06725f"),
+      saving: tr("ui_4a7f00ae7676de"),
+      save_failed: tr("ui_bb85ca17a0a76f"),
+      queue_full: tr("ui_83f67d0cfaf0ea"),
+      too_large: tr("ui_d29d3ed3db16d6"),
+      image_unavailable: tr("ui_686c7088900516"),
+      below_min_size: tr("ui_1aa89ad73b1a2a"),
       not_applicable: "—",
     };
 
@@ -865,10 +891,10 @@
         const detected = entry.faces_detected;
         const retained = entry.faces_above_min_size;
         count.textContent = (typeof detected === "number" && typeof retained === "number" && retained !== detected)
-          ? `Лиц: ${detected} → ${retained}`
-          : `Лиц: ${detected ?? "—"}`;
+          ? tr("ui_5687951128f373", [detected, retained])
+          : tr("ui_53ef6d7c246639", [detected ?? "—"]);
         const score = (entry.faces || []).map((face) => face.score).filter((value) => value !== null && value !== undefined);
-        const scores = document.createElement("span"); scores.textContent = score.length ? `score: ${score.join(", ")}` : `порог: ${entry.yunet_score_threshold ?? "—"}`;
+        const scores = document.createElement("span"); scores.textContent = score.length ? `score: ${score.join(", ")}` : tr("ui_53014886e6575e", [entry.yunet_score_threshold ?? "—"]);
         const latency = document.createElement("span"); latency.textContent = entry.inference_ms === null ? "—" : `${entry.inference_ms} ms`;
         const capture = document.createElement("span"); capture.textContent = captureStatusLabel(entry.capture_status);
         row.append(time, stateLabel, source, count, scores, latency, capture);
@@ -885,12 +911,12 @@
         select.replaceChildren();
         const placeholder = document.createElement("option");
         placeholder.value = "";
-        placeholder.textContent = state.people.length ? "Выберите человека" : "Сначала создайте человека во вкладке «Галерея»";
+        placeholder.textContent = state.people.length ? tr("ui_76ef184b1d4f73") : tr("ui_659d7625dc7b1e");
         select.append(placeholder);
         for (const person of state.people) {
           const option = document.createElement("option");
           option.value = person.id;
-          option.textContent = `${person.name} · образцов: ${person.sample_count}`;
+          option.textContent = tr("ui_3b21b18f57f326", [person.name, person.sample_count]);
           select.append(option);
         }
         select.value = state.people.some(person => person.id === previousPerson) ? previousPerson : "";
@@ -899,7 +925,7 @@
         const gallery = $("gallery-list");
         gallery.replaceChildren();
         if (!state.people.length) {
-          gallery.textContent = "Галерея пока пуста.";
+          gallery.textContent = tr("ui_38931d0400c3d8");
           return;
         }
         for (const person of state.people) {
@@ -914,7 +940,7 @@
           nameSpan.textContent = person.name;
           const countSpan = document.createElement("span");
           countSpan.className = "person-count muted small";
-          countSpan.textContent = `образцов: ${person.sample_count}`;
+          countSpan.textContent = tr("ui_f2d7ec2fbe75fa", [person.sample_count, person.negative_sample_count || 0]);
           info.append(nameSpan, countSpan);
 
           const actions = document.createElement("div");
@@ -923,19 +949,19 @@
           const renameBtn = document.createElement("button");
           renameBtn.type = "button";
           renameBtn.className = "person-btn person-btn-rename";
-          renameBtn.textContent = "Переименовать";
+          renameBtn.textContent = tr("ui_194306e20807e8");
           renameBtn.addEventListener("click", () => startRename(person, nameSpan));
 
           const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = "person-btn person-btn-delete";
-          delBtn.textContent = "Удалить";
+          delBtn.textContent = tr("ui_be99b13612015a");
           delBtn.addEventListener("click", () => deletePerson(person));
 
           const facesBtn = document.createElement("button");
           facesBtn.type = "button";
           facesBtn.className = "person-btn person-btn-faces";
-          facesBtn.textContent = "Эталоны";
+          facesBtn.textContent = tr("ui_39b68e1b14b424");
           facesBtn.addEventListener("click", () => openPersonFacesModal(person));
 
           actions.append(renameBtn, delBtn, facesBtn);
@@ -943,12 +969,12 @@
           gallery.append(row);
         }
       } catch (error) {
-        setStatus("gallery-status", `Не удалось загрузить список людей: ${error.message}`, "bad");
+        setStatus("gallery-status", tr("ui_a4e2aaec5caa88", [error.message]), "bad");
       }
     }
 
     async function startRename(person, nameSpan) {
-      const newName = window.prompt(`Новое имя для «${person.name}»:`, person.name);
+      const newName = window.prompt(tr("ui_ceb6281c1bf5e0", [person.name]), person.name);
       if (!newName || newName.trim() === person.name) return;
       try {
         await apiRequest(`faces/people/${person.id}`, {
@@ -958,14 +984,14 @@
         nameSpan.textContent = newName.trim();
         await loadPeople();
         updateEnrollButton();
-        setStatus("gallery-status", `Человек переименован в «${newName.trim()}».`, "good");
+        setStatus("gallery-status", tr("ui_e65726bc48aee1", [newName.trim()]), "good");
       } catch (error) {
-        setStatus("gallery-status", `Не удалось переименовать: ${error.message}`, "bad");
+        setStatus("gallery-status", tr("ui_c0ae8eda6c831f", [error.message]), "bad");
       }
     }
 
     async function deletePerson(person) {
-      if (!window.confirm(`Удалить человека «${person.name}» со всеми его образцами? Это действие необратимо.`)) return;
+      if (!window.confirm(tr("ui_0efe8bad2c2538", [person.name]))) return;
       try {
         await apiRequest(`faces/people/${person.id}`, { method: "DELETE" });
         await loadPeople();
@@ -973,26 +999,26 @@
         if ($("person-select").value === person.id) {
           $("person-select").value = "";
         }
-        setStatus("gallery-status", `Человек «${person.name}» удалён.`, "good");
+        setStatus("gallery-status", tr("ui_865255db648514", [person.name]), "good");
       } catch (error) {
-        setStatus("gallery-status", `Не удалось удалить: ${error.message}`, "bad");
+        setStatus("gallery-status", tr("ui_4cc049e17f95d2", [error.message]), "bad");
       }
     }
 
     async function createPerson() {
       const name = $("new-person-name").value.trim();
       if (!name) {
-        setStatus("gallery-status", "Введите имя нового человека.", "warn");
+        setStatus("gallery-status", tr("ui_7e8dbe2a294a78"), "warn");
         return;
       }
       try {
         const person = await apiRequest("faces/people", { method: "POST", json: { name } });
         $("new-person-name").value = "";
         await loadPeople();
-        setStatus("gallery-status", `Создан человек «${person.name}».`, "good");
+        setStatus("gallery-status", tr("ui_e63c102da84a95", [person.name]), "good");
         updateEnrollButton();
       } catch (error) {
-        setStatus("gallery-status", `Не удалось создать запись: ${error.message}`, "bad");
+        setStatus("gallery-status", tr("ui_108973df3ae7c9", [error.message]), "bad");
       }
     }
 
@@ -1010,7 +1036,7 @@
       const session = modalSession, revision = modalRender;
       enrollmentBusy = true;
       updateEnrollButton();
-      setStatus("enroll-status", "Повторно анализирую выбранный кадр…");
+      setStatus("enroll-status", tr("ui_c9176fef0304ef"));
       try {
         const result = await apiRequest(
           `faces/debug/captures/${encodeURIComponent(selected.captureId)}/faces/${selected.faceIndex}/enroll`,
@@ -1019,15 +1045,47 @@
         await loadPeople();
         if (session === modalSession && revision === modalRender) {
           $("confirm-enrollment").checked = false;
-          setStatus("enroll-status", `Образец подтверждён и сохранён (${result.embedding_dimension}D, ${result.model_id}).`, "good");
+          setStatus("enroll-status", tr("ui_f90b3fc5e5e981", [result.embedding_dimension, result.model_id]), "good");
         }
       } catch (error) {
         if (session === modalSession && revision === modalRender) {
-          setStatus("enroll-status", `Не удалось добавить образец: ${error.message}`, "bad");
+          setStatus("enroll-status", tr("ui_6edf9640c78f7f", [error.message]), "bad");
         }
       } finally {
         enrollmentBusy = false;
         updateEnrollButton();
+      }
+    }
+
+    let exclusionBusy = false;
+    function updateExcludeButton() {
+      $("exclude-button").disabled = exclusionBusy || !state.exclusion || !$("confirm-exclusion").checked;
+    }
+    async function excludeSelected() {
+      if (exclusionBusy || !state.exclusion || !$("confirm-exclusion").checked) return;
+      const selected = { ...state.exclusion }, session = modalSession, revision = modalRender;
+      exclusionBusy = true;
+      updateExcludeButton();
+      setStatus("exclude-status", tr("ui_d6a9b6a5e73ae6"));
+      try {
+        await apiRequest(`faces/debug/captures/${encodeURIComponent(selected.captureId)}/faces/${selected.faceIndex}/exclude`, {
+          method: "POST", json: {person_id: selected.personId, manual_confirmation: true},
+        });
+        await loadPeople();
+        if (session === modalSession && revision === modalRender) {
+          $("confirm-exclusion").checked = false;
+          setStatus("exclude-status", tr("ui_883c65aa2ed2ba"), "good");
+        }
+      } catch (error) {
+        if (session === modalSession && revision === modalRender) {
+          const message = String(error.message).includes("Capture or face crop is no longer available")
+            ? tr("ui_307450036ff0b9")
+            : tr("ui_08474981fefb29", [error.message]);
+          setStatus("exclude-status", message, "bad");
+        }
+      } finally {
+        exclusionBusy = false;
+        updateExcludeButton();
       }
     }
 
@@ -1047,24 +1105,24 @@
           card.className = "capture";
           card.dataset.captureId = m.capture_id;
           const heading = document.createElement("h3");
-          heading.textContent = `Совпадение · ${formatTime(m.occurred_at)}`;
+          heading.textContent = tr("ui_dd83222585a049", [formatTime(m.occurred_at)]);
           card.append(heading);
           const full = document.createElement("img");
-          full.alt = "Полный кадр с совпадением лица";
+          full.alt = tr("ui_dafc6797ea7a0a");
           full.loading = "lazy";
           card.append(full);
           try {
             full.src = await apiImage(`faces/debug/matches/${m.capture_id}/image`);
           } catch (error) {
-            full.alt = `Кадр недоступен: ${error.message}`;
+            full.alt = tr("ui_3a645219b9ffa0", [error.message]);
           }
           const meta = document.createElement("dl");
           meta.className = "meta";
           const values = [
-            ["Человек", m.person_name || "—"],
-            ["Похожесть", m.similarity !== null && m.similarity !== undefined ? Math.round(m.similarity * 100) + "%" : "—"],
-            ["Камера", m.source_id || "—"],
-            ["Статус", MATCH_STATE_LABELS[m.state] || m.state || "—"],
+            [tr("ui_bcb4b765448b13"), m.person_name || "—"],
+            [tr("ui_6e0d9b3a2a224f"), m.similarity !== null && m.similarity !== undefined ? Math.round(m.similarity * 100) + "%" : "—"],
+            [tr("ui_ac9b1450af7aec"), m.source_id || "—"],
+            [tr("ui_225077c6d4791e"), MATCH_STATE_LABELS[m.state] || m.state || "—"],
           ];
           for (const [label, value] of values) {
             const dt = document.createElement("dt"); dt.textContent = label;
@@ -1077,7 +1135,7 @@
           }
         }
       } catch (error) {
-        $("match-empty").textContent = `Не удалось загрузить совпадения: ${error.message}`;
+        $("match-empty").textContent = tr("ui_f963cbc98cd59d", [error.message]);
         $("match-empty").hidden = false;
       }
     }
@@ -1086,8 +1144,8 @@
       const btn = $("rematch-matches");
       const original = btn.textContent;
       btn.disabled = true;
-      btn.textContent = "Проверяю…";
-      setStatus("page-status", "Перепроверяю существующие кадры на совпадения…");
+      btn.textContent = tr("ui_74d0346f0cf4be");
+      setStatus("page-status", tr("ui_9c10f95cc6e81b"));
       try {
         const result = await apiRequest("faces/debug/rematch", { method: "POST" });
         const processed = result.processed ?? 0;
@@ -1095,12 +1153,12 @@
         const errors = result.errors ?? 0;
         setStatus(
           "page-status",
-          `Перепроверено: ${processed}, новых совпадений: ${newMatches}, ошибок: ${errors}.`,
+          tr("ui_fd5c118ddbc65b", [processed, newMatches, errors]),
           newMatches > 0 ? "good" : "warn"
         );
         await Promise.all([loadMatches(), loadCaptures()]);
       } catch (error) {
-        setStatus("page-status", `Ошибка перепроверки: ${error.message}`, "bad");
+        setStatus("page-status", tr("ui_2eefff89194620", [error.message]), "bad");
       } finally {
         btn.disabled = false;
         btn.textContent = original;
@@ -1108,12 +1166,12 @@
     }
 
     async function refreshAll() {
-      setStatus("page-status", "Обновляю данные…");
+      setStatus("page-status", tr("ui_43d08cf71e21ad"));
       try {
         await Promise.all([loadBuildInfo(), refreshStatus(), loadCaptures(), loadLog(), loadPeople(), loadMatches()]);
-        setStatus("page-status", `Обновлено ${new Date().toLocaleTimeString()}.`, "good");
+        setStatus("page-status", tr("ui_81364cb4018ed3", [new Date().toLocaleTimeString()]), "good");
       } catch (error) {
-        setStatus("page-status", `Ошибка обновления: ${error.message}`, "bad");
+        setStatus("page-status", tr("ui_272a109731e833", [error.message]), "bad");
       }
     }
 
@@ -1174,14 +1232,14 @@
           try {
             await loadMatches();
           } catch (error) {
-            setStatus("page-status", `Не удалось загрузить совпадения: ${error.message}`, "bad");
+            setStatus("page-status", tr("ui_f963cbc98cd59d", [error.message]), "bad");
           }
         }
         if (selected === "enroll") {
           try {
             await loadPeople();
           } catch (error) {
-            setStatus("gallery-status", `Не удалось загрузить данные: ${error.message}`, "bad");
+            setStatus("gallery-status", tr("ui_6effc295e0548b", [error.message]), "bad");
           }
         }
       });
@@ -1195,6 +1253,8 @@
     $("enroll-button").addEventListener("click", enrollSelected);
     $("person-select").addEventListener("change", updateEnrollButton);
     $("confirm-enrollment").addEventListener("change", updateEnrollButton);
+    $("confirm-exclusion").addEventListener("change", updateExcludeButton);
+    $("exclude-button").addEventListener("click", excludeSelected);
     $("modal-close").addEventListener("click", closeMatchModal);
     $("modal-footer-close").addEventListener("click", closeMatchModal);
     $("modal-zoom-close").addEventListener("click", closeModalZoom);
