@@ -7,7 +7,7 @@
   <meta http-equiv="cache-control" content="no-store, must-revalidate">
   <meta http-equiv="pragma" content="no-cache">
   <meta http-equiv="expires" content="0">
-  <meta name="dooods-build" content="0.1.38.1">
+  <meta name="dooods-build" content="0.1.38.2">
   <title>Лица — диагностика и галерея</title>
   <style>
     :root {
@@ -77,8 +77,8 @@
     .modal-head h3 { margin:0 0 .25rem; font-size:1.1rem; }
     .modal-subtitle, .modal-meta { color:var(--muted); font-size:.78rem; }
     .modal-meta { display:flex; flex-wrap:wrap; gap:.45rem 1rem; padding:.7rem 1rem; }
-    .modal-enroll { margin: 0 1rem 1rem; padding: 1rem; background: #1c3040; border: 1px solid #39749a; border-radius: 9px; }
-    .modal-enroll summary { cursor: pointer; font-weight: 700; }
+    .modal-details.modal-enroll { margin: 0 1rem 1rem; }
+    .modal-enroll-body { padding: 0 .7rem .7rem; }
     .modal-enroll select { width: 100%; max-width: 30rem; }
     .modal-tabs { display:flex; gap:.3rem; padding:0 1rem; border-bottom:1px solid var(--line); overflow-x:auto; }
     .modal-tab { display:flex; align-items:center; gap:.55rem; min-width:128px; border:0; border-bottom:3px solid transparent; border-radius:0; background:transparent; text-align:left; padding:.55rem; color:var(--muted); }
@@ -265,8 +265,9 @@
       <div class="modal-meta" id="modal-frame-meta"></div>
       <div class="modal-tabs" id="modal-tabs" role="tablist" aria-label="Лица на кадре"></div>
       <div class="modal-content" id="modal-content" role="tabpanel"></div>
-      <details id="modal-enroll" class="modal-enroll" hidden>
+      <details id="modal-enroll" class="modal-details modal-enroll" hidden>
         <summary>Добавить лицо в галерею</summary>
+        <div class="modal-enroll-body">
         <p id="selection-meta" class="muted small"></p>
         <div class="field"><label for="person-select">Человек</label>
           <select id="person-select"><option value="">Загрузка…</option></select>
@@ -275,6 +276,7 @@
         <button id="enroll-button" class="primary" type="button" disabled>Добавить образец</button>
         <p class="muted small">Кадр будет повторно проанализирован. В галерею сохраняются embedding и метаданные; исходный кроп лица может быть сохранён отдельно для просмотра.</p>
         <div id="enroll-status" class="status" role="status" aria-live="polite"></div>
+        </div>
       </details>
       <div class="modal-footer"><span>Данные диагностики кадра</span><button type="button" id="modal-footer-close">Закрыть</button></div>
     </div>
