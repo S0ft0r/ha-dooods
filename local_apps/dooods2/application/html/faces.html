@@ -7,7 +7,7 @@
   <meta http-equiv="cache-control" content="no-store, must-revalidate">
   <meta http-equiv="pragma" content="no-cache">
   <meta http-equiv="expires" content="0">
-  <meta name="dooods-build" content="0.1.38">
+  <meta name="dooods-build" content="0.1.38.1">
   <title>Лица — диагностика и галерея</title>
   <style>
     :root {
@@ -77,6 +77,9 @@
     .modal-head h3 { margin:0 0 .25rem; font-size:1.1rem; }
     .modal-subtitle, .modal-meta { color:var(--muted); font-size:.78rem; }
     .modal-meta { display:flex; flex-wrap:wrap; gap:.45rem 1rem; padding:.7rem 1rem; }
+    .modal-enroll { margin: 0 1rem 1rem; padding: 1rem; background: #1c3040; border: 1px solid #39749a; border-radius: 9px; }
+    .modal-enroll summary { cursor: pointer; font-weight: 700; }
+    .modal-enroll select { width: 100%; max-width: 30rem; }
     .modal-tabs { display:flex; gap:.3rem; padding:0 1rem; border-bottom:1px solid var(--line); overflow-x:auto; }
     .modal-tab { display:flex; align-items:center; gap:.55rem; min-width:128px; border:0; border-bottom:3px solid transparent; border-radius:0; background:transparent; text-align:left; padding:.55rem; color:var(--muted); }
     .modal-tab[aria-selected="true"] { background:#202e3d; border-bottom-color:#72c6f4; color:var(--text); }
@@ -202,7 +205,7 @@
       <nav aria-label="Разделы faces">
         <button type="button" data-tab="captures" aria-selected="true">Кадры-кандидаты</button>
         <button type="button" data-tab="matches" aria-selected="false">Совпадения</button>
-        <button type="button" data-tab="enroll" aria-selected="false">Галерея / регистрация</button>
+        <button type="button" data-tab="enroll" aria-selected="false">Галерея</button>
         <button type="button" data-tab="log" aria-selected="false">Журнал</button>
       </nav>
 
@@ -228,48 +231,14 @@
       </section>
 
       <section class="panel tab" id="tab-enroll" hidden>
-        <h2>Ручная регистрация образца</h2>
-        <p class="muted">Выберите сохранённый кроп, человека и явно подтвердите добавление. В галерею попадут только embedding и метаданные; исходное изображение останется только в ограниченном буфере.</p>
-
-        <div class="enroll-container">
-          <div class="enroll-captures-panel">
-            <div class="toolbar">
-              <div><strong>Доступные кадры для регистрации</strong></div>
-              <button id="refresh-enroll-captures" type="button">Обновить</button>
-            </div>
-            <div id="enroll-captures-grid" class="capture-grid"></div>
-            <div id="enroll-captures-empty" class="muted" hidden>Нет сохранённых кадров с лицами.</div>
-          </div>
-          <div class="enroll-settings-panel">
-            <div class="enroll-grid">
-              <div>
-                <div class="field">
-                  <label for="person-select">Человек</label>
-                  <select id="person-select"><option value="">Загрузка…</option></select>
-                </div>
-                <div class="row" style="margin-top:.55rem">
-                  <input class="grow" id="new-person-name" type="text" maxlength="128" placeholder="Имя нового человека">
-                  <button id="create-person" type="button">Создать</button>
-                </div>
-                <p id="selection-meta" class="muted small">Сначала выберите кроп слева.</p>
-                <label class="confirm"><input id="confirm-enrollment" type="checkbox"><span>Я проверил(а) выбранный кроп и подтверждаю добавление образца этому человеку.</span></label>
-                <button id="enroll-button" class="primary" type="button" disabled>Добавить подтверждённый образец</button>
-              </div>
-              <div>
-                <div id="enroll-preview-container" class="enroll-preview-box">
-                  <div id="enroll-preview-crop" class="enroll-preview-item">
-                    <div class="enroll-preview-label">Выбранное лицо</div>
-                    <img class="enroll-preview-img" alt="Выбранное лицо" style="display:none;">
-                    <img id="enroll-preview-stub" class="enroll-preview-stub img" alt="" style="display:block;">
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div id="enroll-status" class="status" role="status" aria-live="polite"></div>
-            <h3 style="margin-top:1.2rem">Галерея</h3>
-            <div id="gallery-list" class="muted">Загрузка…</div>
-          </div>
+        <h2>Галерея</h2>
+        <p class="muted">Управление людьми и образцами. Чтобы добавить образец, откройте диагностику кадра-кандидата.</p>
+        <div class="row">
+          <input class="grow" id="new-person-name" type="text" maxlength="128" placeholder="Имя нового человека" aria-label="Имя нового человека">
+          <button id="create-person" type="button">Создать человека</button>
         </div>
+        <div id="gallery-status" class="status" role="status" aria-live="polite"></div>
+        <div id="gallery-list" class="muted">Загрузка…</div>
       </section>
 
       <section class="panel tab" id="tab-matches" hidden>
@@ -296,6 +265,17 @@
       <div class="modal-meta" id="modal-frame-meta"></div>
       <div class="modal-tabs" id="modal-tabs" role="tablist" aria-label="Лица на кадре"></div>
       <div class="modal-content" id="modal-content" role="tabpanel"></div>
+      <details id="modal-enroll" class="modal-enroll" hidden>
+        <summary>Добавить лицо в галерею</summary>
+        <p id="selection-meta" class="muted small"></p>
+        <div class="field"><label for="person-select">Человек</label>
+          <select id="person-select"><option value="">Загрузка…</option></select>
+        </div>
+        <label class="confirm"><input id="confirm-enrollment" type="checkbox"><span>Я проверил(а) выбранное лицо и подтверждаю добавление образца этому человеку.</span></label>
+        <button id="enroll-button" class="primary" type="button" disabled>Добавить образец</button>
+        <p class="muted small">Кадр будет повторно проанализирован. В галерею сохраняются embedding и метаданные; исходный кроп лица может быть сохранён отдельно для просмотра.</p>
+        <div id="enroll-status" class="status" role="status" aria-live="polite"></div>
+      </details>
       <div class="modal-footer"><span>Данные диагностики кадра</span><button type="button" id="modal-footer-close">Закрыть</button></div>
     </div>
   </div>
@@ -478,11 +458,11 @@
         full.alt = "Полный кадр с найденным лицом";
         full.loading = "lazy";
         card.append(heading, full);
-        card.addEventListener("click", () => openMatchModal(capture));
+        card.addEventListener("click", () => openMatchModal(capture, true));
         card.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            openMatchModal(capture);
+            openMatchModal(capture, true);
           }
         });
         grid.append(card);
@@ -491,82 +471,6 @@
         } catch (error) {
           full.alt = `Кадр недоступен: ${error.message}`;
         }
-      }
-    }
-
-    async function loadEnrollCaptures() {
-      revokeImages();
-      const grid = $("enroll-captures-grid");
-      grid.replaceChildren();
-      try {
-        const result = await apiRequest("faces/debug/captures?limit=100");
-        const captures = result.captures || [];
-        $("enroll-captures-empty").hidden = captures.length !== 0;
-        for (const capture of captures) {
-          const card = document.createElement("article");
-          card.className = "capture";
-          card.dataset.captureId = capture.capture_id;
-          if (state.selected && state.selected.captureId === capture.capture_id) card.classList.add("selected");
-          const heading = document.createElement("h3");
-          heading.textContent = `Кадр · ${formatTime(capture.occurred_at)}`;
-          card.append(heading);
-          const full = document.createElement("img");
-          full.alt = "Полный кадр с найденным лицом";
-          full.loading = "lazy";
-          card.append(full);
-          try {
-            full.src = await apiImage(`faces/debug/captures/${capture.capture_id}/image?kind=frame`);
-          } catch (error) {
-            full.alt = `Кадр недоступен: ${error.message}`;
-          }
-          const meta = document.createElement("dl");
-          meta.className = "meta";
-          const values = [
-            ["Камера", capture.source_id],
-            ["Лиц", capture.faces_detected],
-            ["Порог", capture.yunet_score_threshold],
-            ["YuNet + SFace", capture.inference_ms === null ? null : `${capture.inference_ms} ms`],
-          ];
-          for (const [label, value] of values) {
-            const dt = document.createElement("dt"); dt.textContent = label;
-            const dd = document.createElement("dd"); dd.textContent = value === null || value === undefined ? "—" : String(value);
-            meta.append(dt, dd);
-          }
-          card.append(meta);
-          const crops = document.createElement("div");
-          crops.className = "crop-row";
-          for (const face of (capture.faces || [])) {
-            const crop = document.createElement("button");
-            crop.type = "button";
-            crop.className = "crop";
-            crop.setAttribute("aria-label", `Выбрать кроп лица ${face.face_index + 1}`);
-            if (state.selected && state.selected.captureId === capture.capture_id && state.selected.faceIndex === face.face_index) crop.classList.add("selected");
-            const image = document.createElement("img");
-            image.alt = `Кроп лица ${face.face_index + 1}`;
-            image.loading = "lazy";
-            crop.append(image);
-            const info = document.createElement("span");
-            info.className = "small";
-            const box = face.bbox || {};
-            info.textContent = `${box.width || "?"}×${box.height || "?"} px · score ${face.score ?? "—"}`;
-            crop.append(info);
-            crop.addEventListener("click", (event) => {
-              event.stopPropagation();
-              selectFace(capture, face, image.src);
-            });
-            crops.append(crop);
-            try {
-              image.src = await apiImage(`faces/debug/captures/${capture.capture_id}/image?kind=face&face_index=${face.face_index}`);
-            } catch (error) {
-              image.alt = `Кроп недоступен: ${error.message}`;
-            }
-          }
-          card.append(crops);
-          grid.append(card);
-        }
-      } catch (error) {
-        $("enroll-captures-empty").textContent = `Не удалось загрузить кадры: ${error.message}`;
-        $("enroll-captures-empty").hidden = false;
       }
     }
 
@@ -742,7 +646,7 @@
       const id = encodeURIComponent(capture.capture_id);
       return ["captures", "matches"].map(source => `faces/debug/${source}/${id}/image?${query}`);
     }
-    async function renderModalFace(capture, entry, session) {
+    async function renderModalFace(capture, entry, session, fromCandidates, faceConfirmed) {
       const revision = ++modalRender;
       const content = $("modal-content");
       content.replaceChildren(); content.textContent = "Загрузка диагностики…";
@@ -787,8 +691,24 @@
         modalDiagnosticGroup("Кадр", [["Камера", capture.source_id], ["Время", formatTime(capture.occurred_at)], ["Инференс кадра", capture.inference_ms == null ? "—" : `${capture.inference_ms} ms`], ["Capture ID", capture.capture_id], ["Обработано лиц", capture.faces_processed], ["Ошибок", capture.faces_failed], ["Лимит", capture.faces_limit]]),
       );
       details.append(summary, diag); content.replaceChildren(heading, strip, stats, details);
+      if (fromCandidates && hasFace && !crop) {
+        const hint = document.createElement("p"); hint.className = "muted small";
+        hint.textContent = "Изображение лица недоступно. Регистрация невозможна без визуальной проверки.";
+        content.append(hint);
+      }
+      if (fromCandidates && hasFace && crop && !faceConfirmed) {
+        const hint = document.createElement("p"); hint.className = "muted small";
+        hint.textContent = "Для регистрации явно выберите нужное лицо на вкладке выше.";
+        content.append(hint);
+      }
+      if (fromCandidates && hasFace && crop && faceConfirmed) {
+        state.selected = { captureId: capture.capture_id, faceIndex: index };
+        $("selection-meta").textContent = `Кадр ${formatTime(capture.occurred_at)} · лицо ${index + 1} · ${box.width ?? "—"} × ${box.height ?? "—"} px`;
+        $("modal-enroll").hidden = false;
+        updateEnrollButton();
+      }
     }
-    function openMatchModal(capture) {
+    function openMatchModal(capture, fromCandidates = false) {
       ++modalSession; ++modalRender; revokeModalUrls(); closeModalZoom();
       const session = modalSession;
       const entries = modalFaceEntries(capture);
@@ -803,9 +723,15 @@
       let selected = entries.findIndex(e => requested && (e.match === requested || (Number.isInteger(requested.face_index) && e.face?.face_index === requested.face_index)));
       if (selected < 0) selected = 0;
       const buttons = [];
-      function select(i) {
+      function select(i, faceConfirmed = true) {
+        state.selected = null;
+        $("modal-enroll").hidden = true;
+        $("modal-enroll").open = false;
+        $("confirm-enrollment").checked = false;
+        setStatus("enroll-status", "");
+        updateEnrollButton();
         buttons.forEach((button, j) => { button.setAttribute("aria-selected", String(i === j)); button.tabIndex = i === j ? 0 : -1; });
-        renderModalFace(capture, entries[i], session);
+        renderModalFace(capture, entries[i], session, fromCandidates, faceConfirmed);
       }
       entries.forEach((entry, i) => {
         const button = document.createElement("button"); button.type = "button"; button.className = "modal-tab"; button.setAttribute("role", "tab");
@@ -823,7 +749,7 @@
         });
         tabs.append(button); buttons.push(button);
       });
-      select(selected);
+      select(selected, entries.filter(entry => entry.face).length <= 1);
     }
 
     async function openPersonFacesModal(person) {
@@ -875,9 +801,9 @@
               await apiRequest(`faces/debug/persons/${encodeURIComponent(personId)}/faces/${encodeURIComponent(sample.id)}`, { method: "DELETE" });
               await loadPersonFaces();
               await loadPeople();
-              setStatus("enroll-status", "Образец удалён из галереи.", "good");
+              setStatus("gallery-status", "Образец удалён из галереи.", "good");
             } catch (e) {
-              setStatus("enroll-status", `Не удалось удалить: ${String(e.message)}`, "bad");
+              setStatus("gallery-status", `Не удалось удалить: ${String(e.message)}`, "bad");
             }
           });
           const meta = document.createElement("div");
@@ -900,34 +826,8 @@
     function closeMatchModal() {
       const overlay = $("match-modal");
       overlay.classList.remove("shown");
-      ++modalSession; ++modalRender; closeModalZoom();
+      ++modalSession; ++modalRender; state.selected = null; $("modal-enroll").hidden = true; $("confirm-enrollment").checked = false; updateEnrollButton(); closeModalZoom();
       revokeModalUrls();
-    }
-
-    function selectFace(capture, face, cropImageUrl) {
-      state.selected = { captureId: capture.capture_id, faceIndex: face.face_index, face };
-      $("selection-meta").textContent = `Кадр ${formatTime(capture.occurred_at)} · лицо ${face.face_index + 1} · ${face.bbox.width}×${face.bbox.height} px · YuNet score ${face.score ?? "—"}`;
-      try {
-        const crop = $("enroll-preview-crop");
-        const img = crop.querySelector(".enroll-preview-img");
-        const stub = $("enroll-preview-stub");
-        img.src = cropImageUrl;
-        img.style.display = "block";
-        stub.style.display = "none";
-      } catch (_) {}
-      $("confirm-enrollment").checked = false;
-      updateEnrollButton();
-      setStatus("enroll-status", "Проверьте лицо и выберите человека перед добавлением.");
-      document.querySelectorAll("#enroll-captures-grid .capture").forEach((card) => {
-        card.classList.toggle("selected", card.dataset.captureId === capture.capture_id);
-      });
-      document.querySelectorAll(".crop").forEach((button) => button.classList.remove("selected"));
-      if (cropImageUrl) {
-        const buttons = [...document.querySelectorAll("#enroll-captures-grid .capture")]
-          .find((card) => card.dataset.captureId === capture.capture_id)
-          ?.querySelectorAll(".crop");
-        buttons?.[face.face_index]?.classList.add("selected");
-      }
     }
 
     const CAPTURE_STATUS_LABELS = {
@@ -979,10 +879,11 @@
         const result = await apiRequest("faces/people");
         state.people = Array.isArray(result) ? result : [];
         const select = $("person-select");
+        const previousPerson = select.value;
         select.replaceChildren();
         const placeholder = document.createElement("option");
         placeholder.value = "";
-        placeholder.textContent = state.people.length ? "Выберите человека" : "Сначала создайте человека";
+        placeholder.textContent = state.people.length ? "Выберите человека" : "Сначала создайте человека во вкладке «Галерея»";
         select.append(placeholder);
         for (const person of state.people) {
           const option = document.createElement("option");
@@ -990,6 +891,9 @@
           option.textContent = `${person.name} · образцов: ${person.sample_count}`;
           select.append(option);
         }
+        select.value = state.people.some(person => person.id === previousPerson) ? previousPerson : "";
+        select.disabled = !state.people.length;
+        updateEnrollButton();
         const gallery = $("gallery-list");
         gallery.replaceChildren();
         if (!state.people.length) {
@@ -1037,7 +941,7 @@
           gallery.append(row);
         }
       } catch (error) {
-        setStatus("enroll-status", `Не удалось загрузить список людей: ${error.message}`, "bad");
+        setStatus("gallery-status", `Не удалось загрузить список людей: ${error.message}`, "bad");
       }
     }
 
@@ -1052,9 +956,9 @@
         nameSpan.textContent = newName.trim();
         await loadPeople();
         updateEnrollButton();
-        setStatus("enroll-status", `Человек переименован в «${newName.trim()}».`, "good");
+        setStatus("gallery-status", `Человек переименован в «${newName.trim()}».`, "good");
       } catch (error) {
-        setStatus("enroll-status", `Не удалось переименовать: ${error.message}`, "bad");
+        setStatus("gallery-status", `Не удалось переименовать: ${error.message}`, "bad");
       }
     }
 
@@ -1067,55 +971,60 @@
         if ($("person-select").value === person.id) {
           $("person-select").value = "";
         }
-        setStatus("enroll-status", `Человек «${person.name}» удалён.`, "good");
+        setStatus("gallery-status", `Человек «${person.name}» удалён.`, "good");
       } catch (error) {
-        setStatus("enroll-status", `Не удалось удалить: ${error.message}`, "bad");
+        setStatus("gallery-status", `Не удалось удалить: ${error.message}`, "bad");
       }
     }
 
     async function createPerson() {
       const name = $("new-person-name").value.trim();
       if (!name) {
-        setStatus("enroll-status", "Введите имя нового человека.", "warn");
+        setStatus("gallery-status", "Введите имя нового человека.", "warn");
         return;
       }
       try {
         const person = await apiRequest("faces/people", { method: "POST", json: { name } });
         $("new-person-name").value = "";
         await loadPeople();
-        $("person-select").value = person.id;
-        setStatus("enroll-status", `Создан человек «${person.name}».`, "good");
+        setStatus("gallery-status", `Создан человек «${person.name}».`, "good");
         updateEnrollButton();
       } catch (error) {
-        setStatus("enroll-status", `Не удалось создать запись: ${error.message}`, "bad");
+        setStatus("gallery-status", `Не удалось создать запись: ${error.message}`, "bad");
       }
     }
 
+    let enrollmentBusy = false;
     function updateEnrollButton() {
-      $("enroll-button").disabled = !(
-        state.selected
-        && $("person-select").value
-        && $("confirm-enrollment").checked
+      $("enroll-button").disabled = enrollmentBusy || !(
+        state.selected && $("person-select").value && $("confirm-enrollment").checked
       );
     }
 
     async function enrollSelected() {
-      if (!state.selected || !$("person-select").value || !$("confirm-enrollment").checked) return;
-      const personName = state.people.find((person) => person.id === $("person-select").value)?.name || "человеку";
-      if (!window.confirm(`Добавить выбранное лицо в галерею «${personName}»? Это сохранит embedding, но не исходное изображение.`)) return;
-      $("enroll-button").disabled = true;
+      if (enrollmentBusy || !state.selected || !$("person-select").value || !$("confirm-enrollment").checked) return;
+      const selected = { ...state.selected };
+      const personId = $("person-select").value;
+      const session = modalSession, revision = modalRender;
+      enrollmentBusy = true;
+      updateEnrollButton();
       setStatus("enroll-status", "Повторно анализирую выбранный кадр…");
       try {
         const result = await apiRequest(
-          `faces/debug/captures/${state.selected.captureId}/faces/${state.selected.faceIndex}/enroll`,
-          { method: "POST", json: { person_id: $("person-select").value, manual_confirmation: true } },
+          `faces/debug/captures/${encodeURIComponent(selected.captureId)}/faces/${selected.faceIndex}/enroll`,
+          { method: "POST", json: { person_id: personId, manual_confirmation: true } },
         );
-        setStatus("enroll-status", `Образец подтверждён и сохранён (${result.embedding_dimension}D, ${result.model_id}).`, "good");
-        $("confirm-enrollment").checked = false;
         await loadPeople();
+        if (session === modalSession && revision === modalRender) {
+          $("confirm-enrollment").checked = false;
+          setStatus("enroll-status", `Образец подтверждён и сохранён (${result.embedding_dimension}D, ${result.model_id}).`, "good");
+        }
       } catch (error) {
-        setStatus("enroll-status", `Не удалось добавить образец: ${error.message}`, "bad");
+        if (session === modalSession && revision === modalRender) {
+          setStatus("enroll-status", `Не удалось добавить образец: ${error.message}`, "bad");
+        }
       } finally {
+        enrollmentBusy = false;
         updateEnrollButton();
       }
     }
@@ -1268,16 +1177,15 @@
         }
         if (selected === "enroll") {
           try {
-            await Promise.all([loadPeople(), loadEnrollCaptures()]);
+            await loadPeople();
           } catch (error) {
-            setStatus("enroll-status", `Не удалось загрузить данные: ${error.message}`, "bad");
+            setStatus("gallery-status", `Не удалось загрузить данные: ${error.message}`, "bad");
           }
         }
       });
     });
     $("refresh-button").addEventListener("click", refreshAll);
     $("refresh-captures").addEventListener("click", loadCaptures);
-    $("refresh-enroll-captures").addEventListener("click", loadEnrollCaptures);
     $("refresh-matches").addEventListener("click", loadMatches);
     $("rematch-matches").addEventListener("click", rematchMatches);
     $("refresh-log").addEventListener("click", loadLog);
@@ -1323,9 +1231,6 @@
       if (state.refreshTimer) clearInterval(state.refreshTimer);
       stopAutorefresh();
     });
-    try {
-      $("enroll-preview-stub").src = apiUrl("icons/person-placeholder.png");
-    } catch (_) {}
     loadAutorefreshState();
     refreshAll();
   </script>
