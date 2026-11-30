@@ -66,6 +66,18 @@ blueprint:
               step: 10
               unit_of_measurement: 'сек'
               mode: slider
+        record_lookback:
+          name: Время предзаписи
+          description: >
+            Время предзаписи.
+          default: 5
+          selector:
+            number:
+              min: 1
+              max: 25
+              step: 1
+              unit_of_measurement: 'сек'
+              mode: slider
 
 #     face_section:
 #       name: Настройки распознавания лиц
@@ -148,6 +160,7 @@ variables:
   immich_instance: !input immich_instance
   immich_album_id: !input immich_album_id
   record_duration: !input record_duration
+  record_lookback: !input record_lookback
 
 # trigger_variables:
   # automation_options: !input automation_options
@@ -215,8 +228,9 @@ action:
                         - action: "{{ repeat.item }}"
                           data:
                             title: >
-                              {{ "DOOODS — движение на камере" }}
+                              {{ "Движение на камере" }}
                             message: |
+                              Камера: {{ camera_entity_id.split('.')[1] }}
                               Объекты: {{ labels | join(', ') }}
                               Время: {{ as_timestamp(timestamp) | timestamp_custom('%H:%M', true) }}
                             data:
@@ -247,6 +261,7 @@ action:
                             - data:
                                 duration: '{{ record_duration }}'
                                 filename: "/config/www/records/{{ record_name }}"
+                                lookback: '{{ record_lookback }}'
                               target:
                                 entity_id: "{{ camera_entity_id }}"
                               action: camera.record
